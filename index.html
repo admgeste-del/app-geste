@@ -67,6 +67,7 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
 .servicios-container{display:none}
 .servicios-container.visible{display:block}
 .servicio-bloque{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-lg);padding:.9rem;margin-bottom:8px}
+.srv-bloque-header{font-size:12px;font-weight:700;color:var(--green-dark);text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:6px}
 .cb-row{display:flex;align-items:center;gap:9px;margin-bottom:6px;padding:4px 0}
 .cb-row input[type=checkbox]{width:18px;height:18px;accent-color:var(--green);cursor:pointer;flex-shrink:0}
 .cb-label{font-size:14px;font-weight:600;cursor:pointer;user-select:none}
@@ -289,7 +290,7 @@ table.ot-table tr:hover td{background:#fafaf8}
 </div>
 
 <div class="card">
-  <div class="card-title">🔬 Tipo de trabajo — seleccioná uno</div>
+  <div class="card-title">🔬 Tipo de trabajo — seleccioná uno o más</div>
   <div class="tipo-grid">
     <button class="tipo-btn" onclick="selectTipo('diag')" id="tipo-diag"><div class="tipo-btn-icon">🔍</div><div class="tipo-btn-label">Diagnóstico de preñez</div></button>
     <button class="tipo-btn" onclick="selectTipo('semen')" id="tipo-semen"><div class="tipo-btn-icon">🧪</div><div class="tipo-btn-label">Semen</div></button>
@@ -304,6 +305,7 @@ table.ot-table tr:hover td{background:#fafaf8}
   <!-- DIAG -->
   <div class="servicios-container" id="srv-diag">
     <div class="servicio-bloque">
+      <div class="srv-bloque-header">🔍 Diagnóstico de preñez</div>
       <div class="cb-row"><input type="checkbox" id="cb-tacto" onchange="toggleSrv('tacto')"><label class="cb-label" for="cb-tacto">Tacto o ecografía</label></div>
       <div class="servicio-campos" id="campos-tacto">
         <div class="form-row cols2"><div class="form-group"><label class="lbl">Cantidad de animales</label><input type="number" id="tacto-cant" min="0" placeholder="0" inputmode="numeric" oninput="calcHon('tacto')"></div></div>
@@ -325,6 +327,7 @@ table.ot-table tr:hover td{background:#fafaf8}
   <!-- SEMEN -->
   <div class="servicios-container" id="srv-semen">
     <div class="servicio-bloque">
+      <div class="srv-bloque-header">🧪 Semen</div>
       <div class="cb-row"><input type="checkbox" id="cb-analisis" onchange="toggleSrv('analisis')"><label class="cb-label" for="cb-analisis">Análisis de semen</label></div>
       <div class="servicio-campos" id="campos-analisis">
         <div class="form-row cols2"><div class="form-group"><label class="lbl">Cantidad</label><input type="number" id="analisis-cant" min="0" placeholder="0" inputmode="numeric" oninput="calcHon('analisis')"></div></div>
@@ -347,15 +350,21 @@ table.ot-table tr:hover td{background:#fafaf8}
           </div>
         </div>
         <div id="panel-colecta-kgs">
-          <div class="form-row cols3">
-            <div class="form-group"><label class="lbl">Kgs/pajuela cotizados</label><input type="number" id="colecta-kgs-pajuela" min="0" step="0.01" placeholder="0.00" inputmode="decimal" oninput="calcColectaKgs()"></div>
+          <div class="hon-unit-lbl" style="margin-top:8px">Unidad de referencia ($/kg):</div>
+          <div class="radio-pills">
+            <label class="radio-pill sel" id="rpl-colecta-u-inmag" onclick="setColectaKgsUnidad('inmag')"><input type="radio" name="colecta-kgs-unidad" value="inmag" checked> Kg INMAG</label>
+            <label class="radio-pill" id="rpl-colecta-u-vacabuena" onclick="setColectaKgsUnidad('vacabuena')"><input type="radio" name="colecta-kgs-unidad" value="vacabuena"> Kg Vaca buena</label>
+          </div>
+          <div class="hon-calc-grid">
+            <div class="form-group"><label class="lbl">Total pajuelas</label><input type="number" id="colecta-kgs-paj" readonly placeholder="0" value="0"></div>
+            <div class="form-group"><label class="lbl">Índice kg/pajuela</label><input type="number" id="colecta-kgs-pajuela" min="0" step="0.01" placeholder="0.00" inputmode="decimal" oninput="calcColectaKgs()"></div>
             <div class="form-group"><label class="lbl">Precio $/kg <span id="colecta-kgs-ref" class="opt"></span></label><input type="number" id="colecta-kgs-precio" min="0" step="0.01" placeholder="0.00" inputmode="decimal" oninput="calcColectaKgs()"></div>
             <div class="form-group"><div class="hon-result-lbl">Total honorario</div><div class="hon-result" id="colecta-kgs-total">$ 0,00</div></div>
           </div>
         </div>
         <div id="panel-colecta-paj" style="display:none">
           <div class="form-row cols3">
-            <div class="form-group"><label class="lbl">Total pajuelas</label><input type="number" id="colecta-paj-cant" min="0" placeholder="0" inputmode="numeric" oninput="calcColectaPaj()"></div>
+            <div class="form-group"><label class="lbl">Total pajuelas</label><input type="number" id="colecta-paj-cant" readonly placeholder="0" value="0"></div>
             <div class="form-group"><label class="lbl">Precio por pajuela ($)</label><input type="number" id="colecta-paj-precio" min="0" step="0.01" placeholder="0.00" inputmode="decimal" oninput="calcColectaPaj()"></div>
             <div class="form-group"><div class="hon-result-lbl">Total honorario</div><div class="hon-result" id="colecta-paj-total">$ 0,00</div></div>
           </div>
@@ -367,6 +376,7 @@ table.ot-table tr:hover td{background:#fafaf8}
   <!-- IATF -->
   <div class="servicios-container" id="srv-iatf">
     <div class="servicio-bloque">
+      <div class="srv-bloque-header">💉 IATF</div>
       <div class="cb-row"><input type="checkbox" id="cb-tacto-pre" onchange="toggleSrv('tacto-pre')"><label class="cb-label" for="cb-tacto-pre">Tacto pre servicio</label></div>
       <div class="servicio-campos" id="campos-tacto-pre">
         <div class="form-row cols2"><div class="form-group"><label class="lbl">Cantidad de animales</label><input type="number" id="tacto-pre-cant" min="0" placeholder="0" inputmode="numeric" oninput="calcHon('tacto-pre')"></div></div>
@@ -388,6 +398,7 @@ table.ot-table tr:hover td{background:#fafaf8}
   <!-- TOROS -->
   <div class="servicios-container" id="srv-toros">
     <div class="servicio-bloque">
+      <div class="srv-bloque-header">🐂 Toros</div>
       <div class="cb-row"><input type="checkbox" id="cb-revision" onchange="toggleSrv('revision')"><label class="cb-label" for="cb-revision">Revisación clínica</label></div>
       <div class="servicio-campos" id="campos-revision">
         <div class="form-row cols2"><div class="form-group"><label class="lbl">Cantidad</label><input type="number" id="revision-cant" min="0" placeholder="0" inputmode="numeric" oninput="calcHon('revision')"></div></div>
@@ -414,6 +425,7 @@ table.ot-table tr:hover td{background:#fafaf8}
   <!-- COLECTA EMBRIONES (MOET) -->
   <div class="servicios-container" id="srv-colecta">
     <div class="servicio-bloque">
+      <div class="srv-bloque-header">🧬 Colecta y Congelación (MOET)</div>
       <div class="cb-row"><input type="checkbox" id="cb-vacas-cong" onchange="toggleSrv('vacas-cong')"><label class="cb-label" for="cb-vacas-cong">Embriones congelados</label></div>
       <div class="servicio-campos" id="campos-vacas-cong">
         <div class="form-row cols2">
@@ -445,6 +457,7 @@ table.ot-table tr:hover td{background:#fafaf8}
   <!-- TRANSFERENCIA EMBRIONARIA -->
   <div class="servicios-container" id="srv-transferencias">
     <div class="servicio-bloque">
+      <div class="srv-bloque-header">🔄 Transferencia Embrionaria</div>
       <div class="cb-row"><input type="checkbox" id="cb-inova" onchange="toggleSrv('inova')"><label class="cb-label" for="cb-inova">inOva y/o Geste</label></div>
       <div class="servicio-campos" id="campos-inova">
         <div class="form-row cols2">
@@ -483,6 +496,7 @@ table.ot-table tr:hover td{background:#fafaf8}
   <!-- RECEPTORAS -->
   <div class="servicios-container" id="srv-receptoras">
     <div class="servicio-bloque">
+      <div class="srv-bloque-header">🐄 Revisación receptoras</div>
       <div class="form-row cols2"><div class="form-group"><label class="lbl">Cantidad de receptoras</label><input type="number" id="receptoras-cant" min="0" placeholder="0" inputmode="numeric" oninput="calcHon('receptoras')"></div></div>
       <div id="hon-receptoras"></div>
     </div>
@@ -491,6 +505,7 @@ table.ot-table tr:hover td{background:#fafaf8}
   <!-- ECOGRAFIA -->
   <div class="servicios-container" id="srv-ecografia">
     <div class="servicio-bloque">
+      <div class="srv-bloque-header">📡 Ecografía de carcasa</div>
       <div class="form-row cols2"><div class="form-group"><label class="lbl">Cantidad de animales</label><input type="number" id="ecografia-cant" min="0" placeholder="0" inputmode="numeric" oninput="calcHon('ecografia')"></div></div>
       <div id="hon-ecografia"></div>
     </div>
@@ -667,7 +682,7 @@ const VETS_DEFAULT = [
 // ===== ESTADO GLOBAL =====
 let currentFilter = 'todas';
 let editingId = null;
-let selectedTipo = null;
+let selectedTipos = [];
 let toroCount = 0;
 let viaticoCnt = 0;
 let fotosData = []; // base64 array
@@ -825,18 +840,44 @@ function showPage(id){
 function updateBadge(){document.getElementById('badge-n').textContent=loadOTs().length;}
 
 // ===== TIPO TRABAJO =====
+function hasTipo(t){return selectedTipos.indexOf(t)>=0;}
+function hasViaticoFacturableTipo(){return hasTipo('colecta')||hasTipo('transferencias');}
+function actualizarBotonesFacturarViaticos(){
+  var show=hasViaticoFacturableTipo();
+  document.querySelectorAll('.btn-facturar-viat').forEach(function(b){
+    b.style.display=show?'inline-flex':'none';
+  });
+}
 function selectTipo(t){
-  document.querySelectorAll('.tipo-btn').forEach(function(b){b.classList.remove('selected');});
-  document.querySelectorAll('.servicios-container').forEach(function(c){c.classList.remove('visible');});
-  if(selectedTipo===t){selectedTipo=null;return;}
-  selectedTipo=t;
-  document.getElementById('tipo-'+t).classList.add('selected');
-  document.getElementById('srv-'+t).classList.add('visible');
+  if(!t||!TIPOS[t])return;
+  var idx=selectedTipos.indexOf(t);
+  var btn=document.getElementById('tipo-'+t);
+  var srv=document.getElementById('srv-'+t);
+  if(idx>=0){
+    selectedTipos.splice(idx,1);
+    if(btn)btn.classList.remove('selected');
+    if(srv)srv.classList.remove('visible');
+  } else {
+    selectedTipos.push(t);
+    if(btn)btn.classList.add('selected');
+    if(srv)srv.classList.add('visible');
+  }
+  actualizarBotonesFacturarViaticos();
 }
 function toggleSrv(id){
   var cb=document.getElementById('cb-'+id);
   var campos=document.getElementById('campos-'+id);
   if(cb&&campos)campos.classList.toggle('visible',cb.checked);
+  if(id==='colecta-s'&&cb&&cb.checked){
+    var tcl=document.getElementById('toros-colecta-s-list');
+    if(tcl&&!tcl.querySelector('.toro-row'))addToroColecta();
+    var modoR=document.querySelector('input[name="colecta-modo"]:checked');
+    if(!modoR||modoR.value==='kgs'){
+      var uR=document.querySelector('input[name="colecta-kgs-unidad"]:checked');
+      setColectaKgsUnidad(uR?uR.value:'inmag',true);
+    }
+    syncColectaPajuelas();
+  }
 }
 
 // ===== HONORARIOS =====
@@ -866,7 +907,7 @@ function buildHonHTML(id){
     '<div id="hon-otro-panel-'+id+'" style="display:none">'+
     '<div class="form-row cols2">'+
     '<div class="form-group"><label class="lbl">Importe ($)</label><input type="number" id="hon-otro-'+id+'" min="0" step="0.01" placeholder="0.00" inputmode="decimal" oninput="calcHon(\''+id+'\')"></div>'+
-    '<div class="form-group"><div class="hon-result-lbl">Total honorario</div><div class="hon-result" id="hon-total-'+id+'">$ 0,00</div></div>'+
+    '<div class="form-group"><div class="hon-result-lbl">Total honorario</div><div class="hon-result" id="hon-otro-total-'+id+'">$ 0,00</div></div>'+
     '</div></div>'+
     '</div>';
 }
@@ -876,6 +917,8 @@ function selHonTipo(id,tipo){
   ['inmag','vacabuena','otro'].forEach(function(t){
     var el=document.getElementById('rpl-'+t+'-'+id);
     if(el)el.classList.toggle('sel',t===tipo);
+    var radio=document.querySelector('input[name="htp-'+id+'"][value="'+t+'"]');
+    if(radio)radio.checked=(t===tipo);
   });
   var kp=document.getElementById('hon-kgs-panel-'+id);
   var op=document.getElementById('hon-otro-panel-'+id);
@@ -919,12 +962,14 @@ function getCant(id){
 function calcHon(id){
   var radio=document.querySelector('input[name="htp-'+id+'"]:checked');
   if(!radio)return;
-  var totalEl=document.getElementById('hon-total-'+id);
-  if(!totalEl)return;
   if(radio.value==='otro'){
     var imp=parseFloat((document.getElementById('hon-otro-'+id)||{}).value)||0;
-    totalEl.textContent='$ '+fmt(imp);return;
+    var otroTotEl=document.getElementById('hon-otro-total-'+id);
+    if(otroTotEl)otroTotEl.textContent='$ '+fmt(imp);
+    return;
   }
+  var totalEl=document.getElementById('hon-total-'+id);
+  if(!totalEl)return;
   var cant=getCant(id);
   var kgsEl=document.getElementById('hon-kgspor-'+id);
   var tkEl=document.getElementById('hon-totalkgs-'+id);
@@ -957,6 +1002,7 @@ function actualizarBase(id){
   calcHon(id);
 }
 function setColectaModo(modo){
+  if(modo==='pajuelas')modo='paj';
   document.getElementById('rpl-colecta-kgs').classList.toggle('sel',modo==='kgs');
   document.getElementById('rpl-colecta-paj').classList.toggle('sel',modo==='paj');
   var r=document.querySelector('input[name="colecta-modo"][value="'+modo+'"]');
@@ -964,18 +1010,49 @@ function setColectaModo(modo){
   document.getElementById('panel-colecta-kgs').style.display=modo==='kgs'?'block':'none';
   document.getElementById('panel-colecta-paj').style.display=modo==='paj'?'block':'none';
   if(modo==='kgs'){
-    var cfg=loadCfg();
-    var pr=document.getElementById('colecta-kgs-precio');
-    if(pr&&!pr.value&&cfg.inmag)pr.value=cfg.inmag;
-    var ref=document.getElementById('colecta-kgs-ref');
-    if(ref&&cfg.inmag)ref.textContent='(ref: $'+cfg.inmag+')';
+    var uR=document.querySelector('input[name="colecta-kgs-unidad"]:checked');
+    setColectaKgsUnidad(uR?uR.value:'inmag',true);
   }
+  syncColectaPajuelas();
+}
+function setColectaKgsUnidad(unidad,soloSiVacio){
+  if(unidad!=='vacabuena')unidad='inmag';
+  ['inmag','vacabuena'].forEach(function(u){
+    var el=document.getElementById('rpl-colecta-u-'+u);
+    if(el)el.classList.toggle('sel',u===unidad);
+    var r=document.querySelector('input[name="colecta-kgs-unidad"][value="'+u+'"]');
+    if(r)r.checked=(u===unidad);
+  });
+  var cfg=loadCfg();
+  var rv=unidad==='vacabuena'?(cfg.vacabuena||0):(cfg.inmag||0);
+  var pr=document.getElementById('colecta-kgs-precio');
+  if(pr&&(!soloSiVacio||!pr.value)&&rv)pr.value=rv;
+  var ref=document.getElementById('colecta-kgs-ref');
+  if(ref)ref.textContent=rv?'(ref: $'+rv.toLocaleString('es-AR')+')':'';
+  calcColectaKgs();
+}
+function getTotalPajuelasToros(){
+  var total=0;
+  document.querySelectorAll('#toros-colecta-s-list input[id^="toro-paj-"]').forEach(function(inp){
+    total+=parseFloat(inp.value)||0;
+  });
+  return total;
+}
+function syncColectaPajuelas(){
+  var totalPaj=getTotalPajuelasToros();
+  var kp=document.getElementById('colecta-kgs-paj');
+  if(kp)kp.value=totalPaj;
+  var pc=document.getElementById('colecta-paj-cant');
+  if(pc)pc.value=totalPaj;
+  calcColectaKgs();
+  calcColectaPaj();
 }
 function calcColectaKgs(){
+  var paj=parseFloat((document.getElementById('colecta-kgs-paj')||{}).value)||0;
   var kgs=parseFloat((document.getElementById('colecta-kgs-pajuela')||{}).value)||0;
   var pr=parseFloat((document.getElementById('colecta-kgs-precio')||{}).value)||0;
   var el=document.getElementById('colecta-kgs-total');
-  if(el)el.textContent='$ '+fmt(kgs*pr);
+  if(el)el.textContent='$ '+fmt(paj*kgs*pr);
 }
 function calcColectaPaj(){
   var paj=parseFloat((document.getElementById('colecta-paj-cant')||{}).value)||0;
@@ -996,9 +1073,14 @@ function addToroColecta(){
   var div=document.createElement('div');
   div.className='toro-row';div.id='toro-'+idx;
   div.innerHTML='<div class="form-group"><label class="lbl">Toro #'+idx+' — Nombre/RP</label><input type="text" id="toro-nom-'+idx+'" placeholder="Identificación"></div>'+
-    '<div class="form-group"><label class="lbl">Pajuelas</label><input type="number" id="toro-paj-'+idx+'" min="0" placeholder="0" inputmode="numeric"></div>'+
-    '<button class="btn-icon" onclick="this.parentElement.remove()" title="Eliminar">✕</button>';
+    '<div class="form-group"><label class="lbl">Pajuelas</label><input type="number" id="toro-paj-'+idx+'" min="0" placeholder="0" inputmode="numeric" oninput="syncColectaPajuelas()"></div>'+
+    '<button class="btn-icon" onclick="removeToroColecta('+idx+')" title="Eliminar">✕</button>';
   container.appendChild(div);
+}
+function removeToroColecta(idx){
+  var el=document.getElementById('toro-'+idx);
+  if(el)el.remove();
+  syncColectaPajuelas();
 }
 
 // ===== VIÁTICOS =====
@@ -1030,8 +1112,7 @@ function addViatico(data){
     (!facturado?
     '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">'+
     '<button class="btn btn-sm btn-danger" onclick="removeViatico('+idx+')">🗑 Quitar</button>'+
-    ((selectedTipo==='colecta'||selectedTipo==='transferencias')?
-    '<button class="btn btn-sm btn-warning" onclick="facturarViatico('+idx+')">📤 A Facturar</button>':'')+'</div>':'');
+    '<button class="btn btn-sm btn-warning btn-facturar-viat" style="display:'+(hasViaticoFacturableTipo()?'inline-flex':'none')+'" onclick="facturarViatico('+idx+')">📤 A Facturar</button></div>':'');
   container.appendChild(div);
   if(data&&data.km)calcViatico(idx);
   // Set ref label
@@ -1159,6 +1240,27 @@ function fmt(x){return x.toLocaleString('es-AR',{minimumFractionDigits:2,maximum
 function fmtF(f){if(!f)return'—';if(f.indexOf('/')>=0)return f;var p=f.split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:f;}
 function badgeHtml(e){var s=ESTADOS[e]||ESTADOS.borrador;return'<span class="badge '+s.cls+'">'+s.label+'</span>';}
 
+const SRV_MAP = {
+  'diag': {'Tacto/Ecografía': 'tacto', 'Sangrado': 'sangrado-d', 'TBC': 'tbc-d'},
+  'semen': {'Análisis de semen': 'analisis', 'Espermograma': 'espermograma', 'Colecta y congelación': 'colecta-s'},
+  'iatf': {'Tacto pre servicio': 'tacto-pre', 'Retiro': 'retiro', 'Inseminación': 'inseminacion'},
+  'toros': {'Revisación clínica': 'revision', 'Sangrado': 'sangrado-t', 'Raspaje': 'raspaje', 'TBC': 'tbc-t'},
+  'colecta': {'Embriones congelados': 'vacas-cong', 'TE en fresco': 'vacas-fresco'},
+  'transferencias': {'inOva/Geste': 'inova', 'Embriones de terceros': 'emb-terceros'},
+  'receptoras': {'Revisación receptoras': 'receptoras'},
+  'ecografia': {'Ecografía de carcasa': 'ecografia'}
+};
+function getOtTipos(ot){
+  if(ot&&Array.isArray(ot.tipos)&&ot.tipos.length)return ot.tipos.slice();
+  return (ot&&ot.tipo)?[ot.tipo]:[];
+}
+function getOtTipoLabel(ot){
+  if(ot&&ot.tipoLabel)return ot.tipoLabel;
+  var ts=getOtTipos(ot);
+  if(!ts.length)return '—';
+  return ts.map(function(t){return TIPOS[t]||t;}).join(' + ');
+}
+
 // ===== GUARDAR OT =====
 function guardarOT(estadoDestino){
   // Validaciones
@@ -1166,7 +1268,7 @@ function guardarOT(estadoDestino){
   var dueno=v('f-dueno').trim();
   var cuit=v('f-cuit').trim();
   if(!estab&&!dueno){toast('Completá al menos Establecimiento o Dueño/Razón Social');return;}
-  if(!selectedTipo){toast('Seleccioná un tipo de trabajo');return;}
+  if(!selectedTipos.length){toast('Seleccioná al menos un tipo de trabajo');return;}
   if(editingId){
     var otExistente=loadOTs().find(function(o){return o.id===editingId;});
     if(otExistente&&(otExistente.estado==='facturada'||otExistente.estado==='eliminada')){
@@ -1175,67 +1277,78 @@ function guardarOT(estadoDestino){
   }
 
   var servicios=[];
-  if(selectedTipo==='diag'){
-    if(cb('tacto'))servicios.push({nombre:'Tacto/Ecografía',cantidad:n('tacto-cant'),honorario:leerHon('tacto')});
-    if(cb('sangrado-d'))servicios.push({nombre:'Sangrado',cantidad:n('sangrado-d-cant'),honorario:leerHon('sangrado-d')});
-    if(cb('tbc-d'))servicios.push({nombre:'TBC',cantidad:n('tbc-d-cant'),honorario:leerHon('tbc-d')});
-  }
-  if(selectedTipo==='semen'){
-    if(cb('analisis'))servicios.push({nombre:'Análisis de semen',cantidad:n('analisis-cant'),honorario:leerHon('analisis')});
-    if(cb('espermograma'))servicios.push({nombre:'Espermograma',cantidad:n('espermograma-cant'),honorario:leerHon('espermograma')});
-    if(cb('colecta-s')){
-      var modoR=document.querySelector('input[name="colecta-modo"]:checked');
-      var modo=modoR?modoR.value:'kgs';
-      var toros=[];
-      for(var i=1;i<=toroCount;i++){
-        var nom=v('toro-nom-'+i);var paj=n('toro-paj-'+i);
-        if(document.getElementById('toro-'+i)&&(nom||paj))toros.push({nombre:nom,pajuelas:paj});
+  selectedTipos.forEach(function(t){
+    var tl=TIPOS[t]||t;
+    if(t==='diag'){
+      if(cb('tacto'))servicios.push({id:'tacto',tipo:t,tipoLabel:tl,nombre:'Tacto/Ecografía',cantidad:n('tacto-cant'),honorario:leerHon('tacto')});
+      if(cb('sangrado-d'))servicios.push({id:'sangrado-d',tipo:t,tipoLabel:tl,nombre:'Sangrado',cantidad:n('sangrado-d-cant'),honorario:leerHon('sangrado-d')});
+      if(cb('tbc-d'))servicios.push({id:'tbc-d',tipo:t,tipoLabel:tl,nombre:'TBC',cantidad:n('tbc-d-cant'),honorario:leerHon('tbc-d')});
+    }
+    if(t==='semen'){
+      if(cb('analisis'))servicios.push({id:'analisis',tipo:t,tipoLabel:tl,nombre:'Análisis de semen',cantidad:n('analisis-cant'),honorario:leerHon('analisis')});
+      if(cb('espermograma'))servicios.push({id:'espermograma',tipo:t,tipoLabel:tl,nombre:'Espermograma',cantidad:n('espermograma-cant'),honorario:leerHon('espermograma')});
+      if(cb('colecta-s')){
+        var modoR=document.querySelector('input[name="colecta-modo"]:checked');
+        var modo=modoR?modoR.value:'kgs';
+        var toros=[];
+        for(var i=1;i<=toroCount;i++){
+          var nom=v('toro-nom-'+i);var paj=n('toro-paj-'+i);
+          if(document.getElementById('toro-'+i)&&(nom||paj))toros.push({nombre:nom,pajuelas:paj});
+        }
+        var totalPaj=toros.reduce(function(acc,t){return acc+(t.pajuelas||0);},0);
+        if(modo==='paj'){
+          var pp=n('colecta-paj-precio');
+          servicios.push({id:'colecta-s',tipo:t,tipoLabel:tl,nombre:'Colecta y congelación',modo:'pajuelas',cantidad:totalPaj,toros,
+            honorario:{tipo:'pajuelas',totalPajuelas:totalPaj,precioPajuela:pp,total:totalPaj*pp}});
+        } else {
+          var uR=document.querySelector('input[name="colecta-kgs-unidad"]:checked');
+          var unidad=uR?uR.value:'inmag';
+          var ckgs=parseFloat((document.getElementById('colecta-kgs-pajuela')||{}).value)||0;
+          var cpr=parseFloat((document.getElementById('colecta-kgs-precio')||{}).value)||0;
+          var totalKgs=parseFloat((totalPaj*ckgs).toFixed(2));
+          servicios.push({id:'colecta-s',tipo:t,tipoLabel:tl,nombre:'Colecta y congelación',modo:'kgs',cantidad:totalPaj,toros,
+            honorario:{tipo:'kgs/pajuela',unidad:unidad,totalPajuelas:totalPaj,kgsPajuela:ckgs,kgsPor:ckgs,totalKgs:totalKgs,precio:cpr,total:totalPaj*ckgs*cpr}});
+        }
       }
-      if(modo==='paj'){
-        var tp=n('colecta-paj-cant'),pp=n('colecta-paj-precio');
-        servicios.push({nombre:'Colecta y congelación',modo:'pajuelas',toros,honorario:{tipo:'pajuelas',totalPajuelas:tp,precioPajuela:pp,total:tp*pp}});
-      } else {
-        var ckgs=parseFloat((document.getElementById('colecta-kgs-pajuela')||{}).value)||0;
-        var cpr=parseFloat((document.getElementById('colecta-kgs-precio')||{}).value)||0;
-        servicios.push({nombre:'Colecta y congelación',modo:'kgs',toros,
-          honorario:{tipo:'kgs/pajuela',kgsPajuela:ckgs,precio:cpr,total:ckgs*cpr}});
+    }
+    if(t==='iatf'){
+      if(cb('tacto-pre'))servicios.push({id:'tacto-pre',tipo:t,tipoLabel:tl,nombre:'Tacto pre servicio',cantidad:n('tacto-pre-cant'),honorario:leerHon('tacto-pre')});
+      if(cb('retiro'))servicios.push({id:'retiro',tipo:t,tipoLabel:tl,nombre:'Retiro',cantidad:n('retiro-cant'),honorario:leerHon('retiro')});
+      if(cb('inseminacion'))servicios.push({id:'inseminacion',tipo:t,tipoLabel:tl,nombre:'Inseminación',cantidad:n('inseminacion-cant'),honorario:leerHon('inseminacion')});
+    }
+    if(t==='toros'){
+      if(cb('revision'))servicios.push({id:'revision',tipo:t,tipoLabel:tl,nombre:'Revisación clínica',cantidad:n('revision-cant'),honorario:leerHon('revision')});
+      if(cb('sangrado-t'))servicios.push({id:'sangrado-t',tipo:t,tipoLabel:tl,nombre:'Sangrado',cantidad:n('sangrado-t-cant'),honorario:leerHon('sangrado-t')});
+      if(cb('raspaje'))servicios.push({id:'raspaje',tipo:t,tipoLabel:tl,nombre:'Raspaje',cantidad:n('raspaje-cant'),honorario:leerHon('raspaje')});
+      if(cb('tbc-t'))servicios.push({id:'tbc-t',tipo:t,tipoLabel:tl,nombre:'TBC',cantidad:n('tbc-t-cant'),honorario:leerHon('tbc-t')});
+    }
+    if(t==='colecta'){
+      if(cb('vacas-cong'))servicios.push({id:'vacas-cong',tipo:t,tipoLabel:tl,nombre:'Embriones congelados',vacasLavadas:n('vacas-cong-vacas'),embriones:n('vacas-cong-emb'),honorario:leerHon('vacas-cong')});
+      if(cb('vacas-fresco')){
+        var bvf=(document.querySelector('input[name="base-vacas-fresco"]:checked')||{value:'transf'}).value;
+        servicios.push({id:'vacas-fresco',tipo:t,tipoLabel:tl,nombre:'TE en fresco',vacasLavadas:n('vacas-fresco-vacas'),embriones:n('vacas-fresco-emb'),preneces:n('vacas-fresco-prenez'),baseFacturacion:bvf,cantFacturada:getCant('vacas-fresco'),honorario:leerHon('vacas-fresco')});
       }
     }
-  }
-  if(selectedTipo==='iatf'){
-    if(cb('tacto-pre'))servicios.push({nombre:'Tacto pre servicio',cantidad:n('tacto-pre-cant'),honorario:leerHon('tacto-pre')});
-    if(cb('retiro'))servicios.push({nombre:'Retiro',cantidad:n('retiro-cant'),honorario:leerHon('retiro')});
-    if(cb('inseminacion'))servicios.push({nombre:'Inseminación',cantidad:n('inseminacion-cant'),honorario:leerHon('inseminacion')});
-  }
-  if(selectedTipo==='toros'){
-    if(cb('revision'))servicios.push({nombre:'Revisación clínica',cantidad:n('revision-cant'),honorario:leerHon('revision')});
-    if(cb('sangrado-t'))servicios.push({nombre:'Sangrado',cantidad:n('sangrado-t-cant'),honorario:leerHon('sangrado-t')});
-    if(cb('raspaje'))servicios.push({nombre:'Raspaje',cantidad:n('raspaje-cant'),honorario:leerHon('raspaje')});
-    if(cb('tbc-t'))servicios.push({nombre:'TBC',cantidad:n('tbc-t-cant'),honorario:leerHon('tbc-t')});
-  }
-  if(selectedTipo==='colecta'){
-    if(cb('vacas-cong'))servicios.push({nombre:'Embriones congelados',vacasLavadas:n('vacas-cong-vacas'),embriones:n('vacas-cong-emb'),honorario:leerHon('vacas-cong')});
-    if(cb('vacas-fresco')){
-      var bvf=(document.querySelector('input[name="base-vacas-fresco"]:checked')||{value:'transf'}).value;
-      servicios.push({nombre:'TE en fresco',vacasLavadas:n('vacas-fresco-vacas'),embriones:n('vacas-fresco-emb'),preneces:n('vacas-fresco-prenez'),baseFacturacion:bvf,cantFacturada:getCant('vacas-fresco'),honorario:leerHon('vacas-fresco')});
+    if(t==='transferencias'){
+      if(cb('inova')){
+        var bi=(document.querySelector('input[name="base-inova"]:checked')||{value:'transf'}).value;
+        servicios.push({id:'inova',tipo:t,tipoLabel:tl,nombre:'inOva/Geste',transferidos:n('inova-transf'),preneces:n('inova-prenez'),baseFacturacion:bi,cantFacturada:getCant('inova'),honorario:leerHon('inova')});
+      }
+      if(cb('emb-terceros')){
+        var be=(document.querySelector('input[name="base-emb-terceros"]:checked')||{value:'transf'}).value;
+        servicios.push({id:'emb-terceros',tipo:t,tipoLabel:tl,nombre:'Embriones de terceros',transferidos:n('emb-terceros-transf'),preneces:n('emb-terceros-prenez'),baseFacturacion:be,cantFacturada:getCant('emb-terceros'),honorario:leerHon('emb-terceros')});
+      }
     }
-  }
-  if(selectedTipo==='transferencias'){
-    if(cb('inova')){
-      var bi=(document.querySelector('input[name="base-inova"]:checked')||{value:'transf'}).value;
-      servicios.push({nombre:'inOva/Geste',transferidos:n('inova-transf'),preneces:n('inova-prenez'),baseFacturacion:bi,cantFacturada:getCant('inova'),honorario:leerHon('inova')});
-    }
-    if(cb('emb-terceros')){
-      var be=(document.querySelector('input[name="base-emb-terceros"]:checked')||{value:'transf'}).value;
-      servicios.push({nombre:'Embriones de terceros',transferidos:n('emb-terceros-transf'),preneces:n('emb-terceros-prenez'),baseFacturacion:be,cantFacturada:getCant('emb-terceros'),honorario:leerHon('emb-terceros')});
-    }
-  }
-  if(selectedTipo==='receptoras')servicios.push({nombre:'Revisación receptoras',cantidad:n('receptoras-cant'),honorario:leerHon('receptoras')});
-  if(selectedTipo==='ecografia')servicios.push({nombre:'Ecografía de carcasa',cantidad:n('ecografia-cant'),honorario:leerHon('ecografia')});
+    if(t==='receptoras')servicios.push({id:'receptoras',tipo:t,tipoLabel:tl,nombre:'Revisación receptoras',cantidad:n('receptoras-cant'),honorario:leerHon('receptoras')});
+    if(t==='ecografia')servicios.push({id:'ecografia',tipo:t,tipoLabel:tl,nombre:'Ecografía de carcasa',cantidad:n('ecografia-cant'),honorario:leerHon('ecografia')});
+  });
 
   var totalHon=servicios.reduce(function(s,srv){return s+(srv.honorario?srv.honorario.total:0);},0);
   var viatsList=leerViaticos();
   var totalViats=viatsList.filter(function(vt){return!vt.facturado;}).reduce(function(s,vt){return s+vt.total;},0);
+
+  var tiposGuardados=selectedTipos.slice();
+  var tipoLabelCombinado=tiposGuardados.map(function(t){return TIPOS[t]||t;}).join(' + ');
 
   var ots=loadOTs();
   var exist=editingId?ots.find(function(o){return o.id===editingId;}):null;
@@ -1244,7 +1357,7 @@ function guardarOT(estadoDestino){
     num:exist?exist.num:nextNum(),
     establecimiento:estab,dueno:dueno,cuit:cuit,contacto:v('f-contacto'),
     fecha:v('f-fecha'),veterinario:v('f-vet'),
-    estado:estadoDestino,tipo:selectedTipo,tipoLabel:TIPOS[selectedTipo]||selectedTipo,
+    estado:estadoDestino,tipo:tiposGuardados[0],tipos:tiposGuardados,tipoLabel:tipoLabelCombinado,
     servicios,totalHon,viaticos:viatsList,totalViats,
     fotos:fotosData.slice(),
     estadisticas:{vpg:n('est-vpg'),vpc:n('est-vpc'),vv:n('est-vv'),vd:n('est-vd'),cut:n('est-cut'),
@@ -1275,7 +1388,7 @@ function guardarOT(estadoDestino){
 
 // ===== RESET =====
 function resetForm(){
-  editingId=null;selectedTipo=null;toroCount=0;viaticoCnt=0;fotosData=[];
+  editingId=null;selectedTipos=[];toroCount=0;viaticoCnt=0;fotosData=[];
   document.querySelectorAll('.tipo-btn').forEach(function(b){b.classList.remove('selected');});
   document.querySelectorAll('.servicios-container').forEach(function(c){c.classList.remove('visible');});
   document.querySelectorAll('input:not([readonly]),textarea').forEach(function(el){
@@ -1291,6 +1404,9 @@ function resetForm(){
   renderFotos();
   document.querySelectorAll('.radio-pill').forEach(function(p){p.classList.remove('sel');});
   var rck=document.getElementById('rpl-colecta-kgs');if(rck)rck.classList.add('sel');
+  var rcu=document.getElementById('rpl-colecta-u-inmag');if(rcu)rcu.classList.add('sel');
+  var rref=document.getElementById('colecta-kgs-ref');if(rref)rref.textContent='';
+  syncColectaPajuelas();
   ['vacas-fresco','inova','emb-terceros'].forEach(function(id){
     var el=document.getElementById('rpl-'+id+'-transf');if(el)el.classList.add('sel');
     var info=document.getElementById('info-'+id);if(info)info.textContent='0 transferencias';
@@ -1346,7 +1462,7 @@ function renderLista(){
       '<td>'+(ot.establecimiento||ot.dueno||'—')+'</td>'+
       '<td style="font-size:12px">'+(ot.cuit||'—')+'</td>'+
       '<td>'+(ot.fecha?fmtF(ot.fecha):'—')+'</td>'+
-      '<td style="font-size:11px">'+(ot.tipoLabel||ot.tipo||'—')+'</td>'+
+      '<td style="font-size:11px">'+getOtTipoLabel(ot)+'</td>'+
       '<td style="font-size:12px">'+(ot.veterinario||'—')+'</td>'+
       '<td>'+badgeHtml(ot.estado)+'</td>'+
       '<td style="white-space:nowrap">'+
@@ -1364,14 +1480,34 @@ function verDetalle(id){
   var elim=ot.estado==='eliminada';
   var editable=ot.estado==='borrador'||ot.estado==='abierta'||ot.estado==='a-facturar';
 
+  var multiTipo=getOtTipos(ot).length>1;
   var srvHtml=(ot.servicios||[]).map(function(s){
     var h=s.honorario||{};
-    var honDesc=h.tipo==='pajuelas'?h.totalPajuelas+' paj. × $'+h.precioPajuela:
-      h.tipo==='otro'?'monto fijo':
-      h.tipo?(h.tipo+' · '+(h.totalKgs||0)+' kgs × $'+(h.precio||0)+'/kg'):'';
-    var cant=s.cantFacturada!=null?s.cantFacturada:(s.cantidad!=null?s.cantidad:(s.transferidos!=null?s.transferidos:(s.embriones||'')));
-    return'<div class="srv-item"><div class="srv-item-nombre">'+s.nombre+'</div>'+
-      (cant>0?'<div class="srv-item-row"><span>Cantidad</span><span>'+cant+'</span></div>':'')+
+    var torosPaj=(s.toros&&s.toros.length)?s.toros.reduce(function(acc,t){return acc+(t.pajuelas||0);},0):null;
+    var honDesc='';
+    if(h.tipo==='pajuelas'){
+      honDesc=(h.totalPajuelas!=null?h.totalPajuelas:(torosPaj||0))+' paj. × $'+(h.precioPajuela||0);
+    } else if(h.tipo==='kgs/pajuela'){
+      var uLbl=h.unidad==='vacabuena'?'Vaca buena':(h.unidad==='inmag'?'INMAG':'');
+      if(h.totalKgs!=null){
+        honDesc=(uLbl?uLbl+' · ':'')+(h.totalPajuelas!=null?h.totalPajuelas+' paj. × ':'')+(h.kgsPajuela||h.kgsPor||0)+' kg/paj = '+h.totalKgs+' kgs × $'+(h.precio||0)+'/kg';
+      } else {
+        honDesc=(h.kgsPajuela||0)+' kgs × $'+(h.precio||0)+'/kg';
+      }
+    } else if(h.tipo==='otro'){
+      honDesc='monto fijo';
+    } else if(h.tipo){
+      honDesc=h.tipo+' · '+(h.totalKgs||0)+' kgs × $'+(h.precio||0)+'/kg';
+    }
+    var cant=s.cantFacturada!=null?s.cantFacturada:(s.cantidad!=null?s.cantidad:(h.totalPajuelas!=null?h.totalPajuelas:(torosPaj!=null?torosPaj:(s.transferidos!=null?s.transferidos:(s.embriones||'')))));
+    var srvTipoLbl=s.tipoLabel||(s.tipo&&TIPOS[s.tipo])||'';
+    var tipoTag=(multiTipo&&srvTipoLbl&&srvTipoLbl!==s.nombre)?' <span style="font-weight:500;font-size:11px;color:var(--text3)">('+srvTipoLbl+')</span>':'';
+    var torosHtml=(s.toros&&s.toros.length)?s.toros.map(function(t){
+      return'<div class="srv-item-row" style="padding-left:8px;color:var(--text3)"><span>🐂 '+(t.nombre||'Sin nombre')+'</span><span>'+(t.pajuelas||0)+' paj.</span></div>';
+    }).join(''):'';
+    return'<div class="srv-item"><div class="srv-item-nombre">'+s.nombre+tipoTag+'</div>'+
+      (cant>0?'<div class="srv-item-row"><span>'+(s.toros&&s.toros.length?'Total pajuelas':'Cantidad')+'</span><span>'+cant+'</span></div>':'')+
+      torosHtml+
       (s.baseFacturacion?'<div class="srv-item-row"><span>Base</span><span>Por '+(s.baseFacturacion==='prenez'?'preñez ('+s.cantFacturada+')':'transferencia ('+s.cantFacturada+')')+'</span></div>':'')+
       (h.total>0?'<div class="srv-item-row" style="font-weight:700;margin-top:4px"><span>Honorario '+(honDesc?'('+honDesc+')':'')+'</span><span style="color:var(--green)">$ '+fmt(h.total)+'</span></div>':'')+
     '</div>';
@@ -1416,7 +1552,7 @@ function verDetalle(id){
     '<div class="detail-field"><div class="dl">Contacto</div><div class="dv">'+(ot.contacto||'—')+'</div></div>'+
     '<div class="detail-field"><div class="dl">Fecha</div><div class="dv">'+fmtF(ot.fecha)+'</div></div>'+
     '<div class="detail-field"><div class="dl">Veterinario</div><div class="dv">'+(ot.veterinario||'—')+'</div></div>'+
-    '<div class="detail-field"><div class="dl">Tipo</div><div class="dv">'+(ot.tipoLabel||ot.tipo)+'</div></div>'+
+    '<div class="detail-field"><div class="dl">Tipo</div><div class="dv">'+getOtTipoLabel(ot)+'</div></div>'+
     '<div class="detail-field"><div class="dl">Creada</div><div class="dv">'+new Date(ot.creado).toLocaleDateString('es-AR')+'</div></div>'+
     '</div>'+(ot.obs?'<div style="padding:10px;background:var(--bg);border-radius:var(--radius);font-size:13px;margin-top:8px"><strong>Obs:</strong> '+ot.obs+'</div>':'')+
     '</div>'+
@@ -1489,45 +1625,48 @@ function editarOT(id){
   var est=ESTADOS[ot.estado]||ESTADOS.borrador;
   var badge=document.getElementById('f-estado-badge');
   if(badge){badge.className='badge '+est.cls;badge.textContent=est.label;}
+  // Tipos de trabajo (primero, para que los viáticos reflejen correctamente el botón A Facturar)
+  var tiposOt=getOtTipos(ot);
+  (ot.servicios||[]).forEach(function(s){
+    if(s.tipo&&tiposOt.indexOf(s.tipo)<0)tiposOt.push(s.tipo);
+  });
+  tiposOt.forEach(function(t){selectTipo(t);});
+
   // Viáticos
   document.getElementById('viaticos-list').innerHTML='';viaticoCnt=0;
   (ot.viaticos||[]).forEach(function(vt){addViatico(vt);});
-  selectTipo(ot.tipo);
 
   // Servicios
-  var srvMap = {
-    'diag': {'Tacto/Ecografía': 'tacto', 'Sangrado': 'sangrado-d', 'TBC': 'tbc-d'},
-    'semen': {'Análisis de semen': 'analisis', 'Espermograma': 'espermograma', 'Colecta y congelación': 'colecta-s'},
-    'iatf': {'Tacto pre servicio': 'tacto-pre', 'Retiro': 'retiro', 'Inseminación': 'inseminacion'},
-    'toros': {'Revisación clínica': 'revision', 'Sangrado': 'sangrado-t', 'Raspaje': 'raspaje', 'TBC': 'tbc-t'},
-    'colecta': {'Embriones congelados': 'vacas-cong', 'TE en fresco': 'vacas-fresco'},
-    'transferencias': {'inOva/Geste': 'inova', 'Embriones de terceros': 'emb-terceros'},
-    'receptoras': {'Revisación receptoras': 'receptoras'},
-    'ecografia': {'Ecografía de carcasa': 'ecografia'}
-  };
   (ot.servicios || []).forEach(function(s) {
-    var idSrv = (srvMap[ot.tipo] && srvMap[ot.tipo][s.nombre]) || (ot.tipo === 'receptoras' ? 'receptoras' : ot.tipo === 'ecografia' ? 'ecografia' : null);
+    var srvTipo = s.tipo || ot.tipo;
+    var idSrv = s.id || (SRV_MAP[srvTipo] && SRV_MAP[srvTipo][s.nombre]) || (srvTipo === 'receptoras' ? 'receptoras' : srvTipo === 'ecografia' ? 'ecografia' : null);
     if (!idSrv) return;
     var cbEl = document.getElementById('cb-' + idSrv);
     if (cbEl) { cbEl.checked = true; toggleSrv(idSrv); }
     
     if (idSrv === 'colecta-s') {
-      var modo = s.modo || 'kgs';
-      setColectaModo(modo);
-      if (modo === 'pajuelas') {
-        document.getElementById('colecta-paj-cant').value = (s.honorario && s.honorario.totalPajuelas) || '';
-        document.getElementById('colecta-paj-precio').value = (s.honorario && s.honorario.precioPajuela) || '';
-        calcColectaPaj();
-      } else {
-        document.getElementById('colecta-kgs-pajuela').value = (s.honorario && s.honorario.kgsPajuela) || '';
-        document.getElementById('colecta-kgs-precio').value = (s.honorario && s.honorario.precio) || '';
-        calcColectaKgs();
-      }
+      var tcl = document.getElementById('toros-colecta-s-list');
+      if (tcl) tcl.innerHTML = '';
+      toroCount = 0;
       (s.toros || []).forEach(function(t) {
         addToroColecta();
         document.getElementById('toro-nom-' + toroCount).value = t.nombre || '';
         document.getElementById('toro-paj-' + toroCount).value = t.pajuelas || '';
       });
+      if (!s.toros || !s.toros.length) addToroColecta();
+      syncColectaPajuelas();
+
+      var modo = s.modo || 'kgs';
+      setColectaModo(modo);
+      if (modo === 'pajuelas' || modo === 'paj') {
+        document.getElementById('colecta-paj-precio').value = (s.honorario && s.honorario.precioPajuela) || '';
+        calcColectaPaj();
+      } else {
+        setColectaKgsUnidad((s.honorario && s.honorario.unidad) || 'inmag', true);
+        document.getElementById('colecta-kgs-pajuela').value = (s.honorario && (s.honorario.kgsPajuela || s.honorario.kgsPor)) || '';
+        document.getElementById('colecta-kgs-precio').value = (s.honorario && s.honorario.precio) || '';
+        calcColectaKgs();
+      }
     } else if (idSrv === 'vacas-cong') {
       document.getElementById('vacas-cong-vacas').value = s.vacasLavadas || '';
       document.getElementById('vacas-cong-emb').value = s.embriones || '';
@@ -1590,13 +1729,31 @@ function cerrarModal(){document.getElementById('modal-overlay').classList.remove
 // ===== IMPRIMIR =====
 function imprimirOT(id){
   var ot=loadOTs().find(function(o){return o.id===id;});if(!ot)return;
+  var multiTipo=getOtTipos(ot).length>1;
   var srvRows='';
   (ot.servicios||[]).forEach(function(s){
     var h=s.honorario||{};
-    var cant=s.cantFacturada!=null?s.cantFacturada:(s.cantidad||s.transferidos||s.embriones||'—');
-    var honDesc=h.tipo==='pajuelas'?h.totalPajuelas+' paj. × $'+h.precioPajuela:
-      h.tipo==='otro'?'monto fijo':(h.tipo||'');
-    srvRows+='<tr><td>'+s.nombre+'</td><td style="text-align:center">'+cant+'</td>'+
+    var torosPaj=(s.toros&&s.toros.length)?s.toros.reduce(function(acc,t){return acc+(t.pajuelas||0);},0):null;
+    var cant=s.cantFacturada!=null?s.cantFacturada:(s.cantidad!=null?s.cantidad:(h.totalPajuelas!=null?h.totalPajuelas:(torosPaj!=null?torosPaj:(s.transferidos||s.embriones||'—'))));
+    var honDesc='';
+    if(h.tipo==='pajuelas'){
+      honDesc=(h.totalPajuelas!=null?h.totalPajuelas:(torosPaj||0))+' paj. × $'+(h.precioPajuela||0);
+    } else if(h.tipo==='kgs/pajuela'){
+      var uLbl=h.unidad==='vacabuena'?'Vaca buena':(h.unidad==='inmag'?'INMAG':'');
+      if(h.totalKgs!=null){
+        honDesc=(uLbl?uLbl+' · ':'')+(h.kgsPajuela||h.kgsPor||0)+' kg/paj · '+h.totalKgs+' kgs × $'+(h.precio||0)+'/kg';
+      } else {
+        honDesc=(h.kgsPajuela||0)+' kgs × $'+(h.precio||0)+'/kg';
+      }
+    } else if(h.tipo==='otro'){
+      honDesc='monto fijo';
+    } else {
+      honDesc=h.tipo||'';
+    }
+    var srvTipoLbl=s.tipoLabel||(s.tipo&&TIPOS[s.tipo])||'';
+    var torosSub=(s.toros&&s.toros.length)?'<div style="font-size:11px;color:#666;margin-top:2px">'+s.toros.map(function(t){return(t.nombre||'Sin nombre')+': '+(t.pajuelas||0)+' paj.';}).join(' · ')+'</div>':'';
+    var srvNombreHtml=s.nombre+((multiTipo&&srvTipoLbl&&srvTipoLbl!==s.nombre)?'<div style="font-size:11px;color:#888">'+srvTipoLbl+'</div>':'')+torosSub;
+    srvRows+='<tr><td>'+srvNombreHtml+'</td><td style="text-align:center">'+cant+'</td>'+
       '<td style="font-size:11px;color:#888">'+honDesc+'</td>'+
       '<td style="text-align:right">'+(h.total?'$ '+fmt(h.total):'')+'</td></tr>';
   });
@@ -1611,7 +1768,7 @@ function imprimirOT(id){
   doc+='<div class="field"><div class="l">Contacto</div><div class="v">'+(ot.contacto||'—')+'</div></div>';
   doc+='<div class="field"><div class="l">Fecha</div><div class="v">'+fmtF(ot.fecha)+'</div></div>';
   doc+='<div class="field"><div class="l">Veterinario</div><div class="v">'+(ot.veterinario||'—')+'</div></div>';
-  doc+='<div class="field"><div class="l">Tipo</div><div class="v">'+(ot.tipoLabel||ot.tipo)+'</div></div>';
+  doc+='<div class="field"><div class="l">Tipo</div><div class="v">'+getOtTipoLabel(ot)+'</div></div>';
   doc+='</div>';
   doc+='<table><thead><tr><th>Servicio</th><th style="text-align:center">Cantidad</th><th>Detalle</th><th style="text-align:right">Honorario</th></tr></thead><tbody>'+srvRows+'</tbody></table>';
   doc+='<div style="text-align:right;font-size:17px" class="green">Total honorarios: $ '+fmt(ot.totalHon||0)+'</div>';
@@ -1639,28 +1796,32 @@ function exportarExcel(){
   ots=ots.slice().sort(function(a,b){return new Date(b.creado)-new Date(a.creado);});
   var filtroLabel=currentFilter==='todas'?'Todas':currentFilter;
 
-  var H1=[['N° OT','Establecimiento','Dueño','CUIT','Contacto','Fecha','Veterinario','Estado','Tipo','Servicio','Cantidad facturada','Kgs/animal o embrión','Total Kgs','Precio $/kg','Tipo honorario','Total honorario ($)','Viáticos ($)']];
+  var H1=[['N° OT','Establecimiento','Dueño','CUIT','Contacto','Fecha','Veterinario','Estado','Tipo','Servicio','Cantidad facturada','Kgs/animal o embrión','Total Kgs','Precio $/kg','Tipo honorario','Total honorario ($)','Viáticos ($)','Detalle / Toros']];
   ots.forEach(function(ot){
     var srvs=ot.servicios&&ot.servicios.length?ot.servicios:[{nombre:'(sin servicios)',honorario:{}}];
     srvs.forEach(function(s,i){
       var h=s.honorario||{};
-      var cant=s.cantFacturada!=null?s.cantFacturada:(s.cantidad!=null?s.cantidad:(s.transferidos!=null?s.transferidos:(s.embriones||'')));
+      var torosPaj=(s.toros&&s.toros.length)?s.toros.reduce(function(acc,t){return acc+(t.pajuelas||0);},0):null;
+      var cant=s.cantFacturada!=null?s.cantFacturada:(s.cantidad!=null?s.cantidad:(h.totalPajuelas!=null?h.totalPajuelas:(torosPaj!=null?torosPaj:(s.transferidos!=null?s.transferidos:(s.embriones||'')))));
       var viatsTotal=i===0?(ot.totalViats||0):'';
+      var srvTipoExcel=s.tipoLabel||(s.tipo&&TIPOS[s.tipo])||getOtTipoLabel(ot);
+      var kgsUnitExcel=h.tipo==='pajuelas'?'':(h.tipo==='otro'?'':(h.tipo==='kgs/pajuela'?(h.kgsPajuela||h.kgsPor||''):(h.kgsPor||'')));
+      var totalKgsExcel=h.tipo==='pajuelas'?'':(h.tipo==='otro'?'':(h.totalKgs!=null?h.totalKgs:''));
+      var precioExcel=h.tipo==='pajuelas'?('$'+h.precioPajuela+'/paj'):(h.tipo==='otro'?'':(h.precio||''));
+      var tipoHonExcel=h.tipo==='pajuelas'?'pajuelas':(h.tipo==='kgs/pajuela'?(h.unidad?'kgs/pajuela ('+h.unidad+')':'kgs/pajuela'):(h.tipo||''));
+      var detalleToros=(s.toros&&s.toros.length)?s.toros.map(function(t){return(t.nombre||'Sin nombre')+': '+(t.pajuelas||0)+' paj.';}).join(' | '):'';
       H1.push([ot.num||'',ot.establecimiento||'',ot.dueno||'',ot.cuit||'',ot.contacto||'',
-        ot.fecha?fmtF(ot.fecha):'',ot.veterinario||'',ot.estado||'',ot.tipoLabel||ot.tipo||'',
-        s.nombre||'',cant,
-        h.tipo==='pajuelas'?(h.totalPajuelas+' paj.'):(h.tipo==='otro'?'':(h.kgsPor||'')),
-        h.tipo==='pajuelas'?'':(h.tipo==='otro'?'':(h.totalKgs||'')),
-        h.tipo==='pajuelas'?('$'+h.precioPajuela+'/paj'):(h.tipo==='otro'?'':(h.precio||'')),
-        h.tipo==='pajuelas'?'pajuelas':(h.tipo||''),h.total||0,viatsTotal]);
+        ot.fecha?fmtF(ot.fecha):'',ot.veterinario||'',ot.estado||'',srvTipoExcel==='—'?'':srvTipoExcel,
+        s.nombre||'',cant,kgsUnitExcel,totalKgsExcel,precioExcel,tipoHonExcel,h.total||0,viatsTotal,detalleToros]);
     });
   });
 
   var H2=[['N° OT','Establecimiento','Dueño','CUIT','Fecha','Veterinario','Estado','Tipo','Total honorarios ($)','Total viáticos ($)','Vaca preñ. grande','Vaca preñ. chica','Vaca vacía','Vaca descarte','Vaca CUT','Semen nota','GNRH','Semen utilizado','Toros aptos','Toros descarte','Toros comentarios','Transf. % aprovech.','Observaciones']];
   ots.forEach(function(ot){
     var e=ot.estadisticas||{};
+    var tipoExcel=getOtTipoLabel(ot);
     H2.push([ot.num||'',ot.establecimiento||'',ot.dueno||'',ot.cuit||'',
-      ot.fecha?fmtF(ot.fecha):'',ot.veterinario||'',ot.estado||'',ot.tipoLabel||ot.tipo||'',
+      ot.fecha?fmtF(ot.fecha):'',ot.veterinario||'',ot.estado||'',tipoExcel==='—'?'':tipoExcel,
       ot.totalHon||0,ot.totalViats||0,
       e.vpg||0,e.vpc||0,e.vv||0,e.vd||0,e.cut||0,e.semenNota||'',e.gnrh||0,e.semenUtil||'',
       e.torosAptos||0,e.torosDescarte||0,e.torosComent||'',e.transfAprov||0,ot.obs||'']);
