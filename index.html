@@ -271,7 +271,7 @@ table.ot-table tr:hover td{background:#fafaf8}
           <input type="text" id="f-contacto" placeholder="Nombre y teléfono">
         </div>
       </div>
-      <div class="form-row cols2">
+      <div class="form-row cols3">
         <div class="form-group">
           <label class="lbl">Fecha <span class="opt">(opcional)</span></label>
           <input type="text" id="f-fecha" placeholder="DD/MM/AAAA" maxlength="10" inputmode="numeric" oninput="maskDate(this)">
@@ -279,6 +279,10 @@ table.ot-table tr:hover td{background:#fafaf8}
         <div class="form-group">
           <label class="lbl">Veterinario responsable <span class="opt">(opcional)</span></label>
           <select id="f-vet"><option value="">— Seleccionar —</option></select>
+        </div>
+        <div class="form-group">
+          <label class="lbl">Veterinario adjunto <span class="opt">(opcional)</span></label>
+          <select id="f-vet2"><option value="">— Seleccionar —</option></select>
         </div>
       </div>
     </div>
@@ -602,6 +606,10 @@ table.ot-table tr:hover td{background:#fafaf8}
       <label class="lbl">Filtrar por veterinario</label>
       <select id="filtro-vet" onchange="renderLista()"><option value="">— Todos —</option></select>
     </div>
+    <div class="form-group">
+      <label class="lbl">Filtrar por establecimiento</label>
+      <input type="text" id="filtro-estab" placeholder="Buscar establecimiento o dueño..." oninput="renderLista()">
+    </div>
   </div>
   <div class="card" style="padding:0;overflow:hidden">
     <div class="ot-table-wrap">
@@ -763,7 +771,9 @@ function populateVetSelects(){
   var opts='<option value="">— Seleccionar —</option><option value="GESTE">GESTE</option>'+
     vets.map(function(v){return'<option value="'+v+'">'+v+'</option>';}).join('');
   var sel=document.getElementById('f-vet');
-  if(sel)sel.innerHTML=opts;
+  if(sel){var cur1=sel.value;sel.innerHTML=opts;sel.value=cur1;}
+  var sel2=document.getElementById('f-vet2');
+  if(sel2){var cur2=sel2.value;sel2.innerHTML=opts;sel2.value=cur2;}
   // Viáticos selects
   document.querySelectorAll('.viatico-vet-sel').forEach(function(s){
     var cur=s.value;
@@ -1268,6 +1278,8 @@ function guardarOT(estadoDestino){
   var dueno=v('f-dueno').trim();
   var cuit=v('f-cuit').trim();
   if(!estab&&!dueno){toast('Completá al menos Establecimiento o Dueño/Razón Social');return;}
+  var vet1=v('f-vet'), vet2=v('f-vet2');
+  if(vet1&&vet2&&vet1===vet2){toast('El veterinario adjunto no puede ser igual al responsable');return;}
   if(!selectedTipos.length){toast('Seleccioná al menos un tipo de trabajo');return;}
   if(editingId){
     var otExistente=loadOTs().find(function(o){return o.id===editingId;});
@@ -1356,7 +1368,7 @@ function guardarOT(estadoDestino){
     id:editingId||Date.now().toString(),
     num:exist?exist.num:nextNum(),
     establecimiento:estab,dueno:dueno,cuit:cuit,contacto:v('f-contacto'),
-    fecha:v('f-fecha'),veterinario:v('f-vet'),
+    fecha:v('f-fecha'),veterinario:vet1,veterinario2:vet2,
     estado:estadoDestino,tipo:tiposGuardados[0],tipos:tiposGuardados,tipoLabel:tipoLabelCombinado,
     servicios,totalHon,viaticos:viatsList,totalViats,
     fotos:fotosData.slice(),
@@ -1446,24 +1458,45 @@ function filtrar(f,btn){
   renderLista();
 }
 
-function renderLista(){
+function normTxt(s){
+  return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+}
+function getFilteredOTs(){
   var filtroVet=(document.getElementById('filtro-vet')||{}).value||'';
+  var filtroEstab=normTxt((document.getElementById('filtro-estab')||{}).value||'');
   var ots=loadOTs();
   if(currentFilter!=='todas')ots=ots.filter(function(o){return o.estado===currentFilter;});
-  if(filtroVet)ots=ots.filter(function(o){return o.veterinario===filtroVet;});
-  ots=ots.slice().sort(function(a,b){return new Date(b.creado)-new Date(a.creado);});
+  if(filtroVet)ots=ots.filter(function(o){return o.veterinario===filtroVet||o.veterinario2===filtroVet;});
+  if(filtroEstab)ots=ots.filter(function(o){
+    return normTxt(o.establecimiento).indexOf(filtroEstab)>=0||normTxt(o.dueno).indexOf(filtroEstab)>=0;
+  });
+  return ots.slice().sort(function(a,b){return new Date(b.creado)-new Date(a.creado);});
+}
+
+function renderLista(){
+  var ots=getFilteredOTs();
   var tbody=document.getElementById('ot-tbody');
   if(!ots.length){tbody.innerHTML='<tr><td colspan="8" class="empty-state">No hay órdenes de trabajo</td></tr>';return;}
   tbody.innerHTML=ots.map(function(ot){
     var elim=ot.estado==='eliminada';
     var editable=ot.estado==='borrador'||ot.estado==='abierta'||ot.estado==='a-facturar';
+    var vetCell='';
+    if(ot.veterinario&&ot.veterinario2){
+      vetCell='<div>'+ot.veterinario+'</div><div style="font-size:11px;color:var(--text3)">Adj: '+ot.veterinario2+'</div>';
+    } else if(ot.veterinario){
+      vetCell=ot.veterinario;
+    } else if(ot.veterinario2){
+      vetCell='<div style="font-size:11px;color:var(--text3)">Adj: '+ot.veterinario2+'</div>';
+    } else {
+      vetCell='—';
+    }
     return'<tr>'+
       '<td class="ot-num">'+ot.num+'</td>'+
       '<td>'+(ot.establecimiento||ot.dueno||'—')+'</td>'+
       '<td style="font-size:12px">'+(ot.cuit||'—')+'</td>'+
       '<td>'+(ot.fecha?fmtF(ot.fecha):'—')+'</td>'+
       '<td style="font-size:11px">'+getOtTipoLabel(ot)+'</td>'+
-      '<td style="font-size:12px">'+(ot.veterinario||'—')+'</td>'+
+      '<td style="font-size:12px">'+vetCell+'</td>'+
       '<td>'+badgeHtml(ot.estado)+'</td>'+
       '<td style="white-space:nowrap">'+
         '<button class="link-btn" onclick="verDetalle(\''+ot.id+'\')">Ver</button>'+
@@ -1552,6 +1585,7 @@ function verDetalle(id){
     '<div class="detail-field"><div class="dl">Contacto</div><div class="dv">'+(ot.contacto||'—')+'</div></div>'+
     '<div class="detail-field"><div class="dl">Fecha</div><div class="dv">'+fmtF(ot.fecha)+'</div></div>'+
     '<div class="detail-field"><div class="dl">Veterinario</div><div class="dv">'+(ot.veterinario||'—')+'</div></div>'+
+    '<div class="detail-field"><div class="dl">Veterinario adjunto</div><div class="dv">'+(ot.veterinario2||'—')+'</div></div>'+
     '<div class="detail-field"><div class="dl">Tipo</div><div class="dv">'+getOtTipoLabel(ot)+'</div></div>'+
     '<div class="detail-field"><div class="dl">Creada</div><div class="dv">'+new Date(ot.creado).toLocaleDateString('es-AR')+'</div></div>'+
     '</div>'+(ot.obs?'<div style="padding:10px;background:var(--bg);border-radius:var(--radius);font-size:13px;margin-top:8px"><strong>Obs:</strong> '+ot.obs+'</div>':'')+
@@ -1619,6 +1653,7 @@ function editarOT(id){
   document.getElementById('f-contacto').value=ot.contacto||'';
   document.getElementById('f-fecha').value=ot.fecha||'';
   document.getElementById('f-vet').value=ot.veterinario||'';
+  document.getElementById('f-vet2').value=ot.veterinario2||'';
   document.getElementById('f-obs').value=ot.obs||'';
   fotosData=(ot.fotos||[]).slice();
   renderFotos();
@@ -1768,6 +1803,7 @@ function imprimirOT(id){
   doc+='<div class="field"><div class="l">Contacto</div><div class="v">'+(ot.contacto||'—')+'</div></div>';
   doc+='<div class="field"><div class="l">Fecha</div><div class="v">'+fmtF(ot.fecha)+'</div></div>';
   doc+='<div class="field"><div class="l">Veterinario</div><div class="v">'+(ot.veterinario||'—')+'</div></div>';
+  doc+='<div class="field"><div class="l">Veterinario adjunto</div><div class="v">'+(ot.veterinario2||'—')+'</div></div>';
   doc+='<div class="field"><div class="l">Tipo</div><div class="v">'+getOtTipoLabel(ot)+'</div></div>';
   doc+='</div>';
   doc+='<table><thead><tr><th>Servicio</th><th style="text-align:center">Cantidad</th><th>Detalle</th><th style="text-align:right">Honorario</th></tr></thead><tbody>'+srvRows+'</tbody></table>';
@@ -1788,15 +1824,11 @@ function imprimirOT(id){
 
 // ===== EXCEL =====
 function exportarExcel(){
-  var ots=loadOTs();
-  if(currentFilter!=='todas')ots=ots.filter(function(o){return o.estado===currentFilter;});
-  var filtroVet=(document.getElementById('filtro-vet')||{}).value||'';
-  if(filtroVet)ots=ots.filter(function(o){return o.veterinario===filtroVet;});
+  var ots=getFilteredOTs();
   if(!ots.length){toast('No hay órdenes para exportar');return;}
-  ots=ots.slice().sort(function(a,b){return new Date(b.creado)-new Date(a.creado);});
   var filtroLabel=currentFilter==='todas'?'Todas':currentFilter;
 
-  var H1=[['N° OT','Establecimiento','Dueño','CUIT','Contacto','Fecha','Veterinario','Estado','Tipo','Servicio','Cantidad facturada','Kgs/animal o embrión','Total Kgs','Precio $/kg','Tipo honorario','Total honorario ($)','Viáticos ($)','Detalle / Toros']];
+  var H1=[['N° OT','Establecimiento','Dueño','CUIT','Contacto','Fecha','Veterinario','Veterinario adjunto','Estado','Tipo','Servicio','Cantidad facturada','Kgs/animal o embrión','Total Kgs','Precio $/kg','Tipo honorario','Total honorario ($)','Viáticos ($)','Detalle / Toros']];
   ots.forEach(function(ot){
     var srvs=ot.servicios&&ot.servicios.length?ot.servicios:[{nombre:'(sin servicios)',honorario:{}}];
     srvs.forEach(function(s,i){
@@ -1811,17 +1843,17 @@ function exportarExcel(){
       var tipoHonExcel=h.tipo==='pajuelas'?'pajuelas':(h.tipo==='kgs/pajuela'?(h.unidad?'kgs/pajuela ('+h.unidad+')':'kgs/pajuela'):(h.tipo||''));
       var detalleToros=(s.toros&&s.toros.length)?s.toros.map(function(t){return(t.nombre||'Sin nombre')+': '+(t.pajuelas||0)+' paj.';}).join(' | '):'';
       H1.push([ot.num||'',ot.establecimiento||'',ot.dueno||'',ot.cuit||'',ot.contacto||'',
-        ot.fecha?fmtF(ot.fecha):'',ot.veterinario||'',ot.estado||'',srvTipoExcel==='—'?'':srvTipoExcel,
+        ot.fecha?fmtF(ot.fecha):'',ot.veterinario||'',ot.veterinario2||'',ot.estado||'',srvTipoExcel==='—'?'':srvTipoExcel,
         s.nombre||'',cant,kgsUnitExcel,totalKgsExcel,precioExcel,tipoHonExcel,h.total||0,viatsTotal,detalleToros]);
     });
   });
 
-  var H2=[['N° OT','Establecimiento','Dueño','CUIT','Fecha','Veterinario','Estado','Tipo','Total honorarios ($)','Total viáticos ($)','Vaca preñ. grande','Vaca preñ. chica','Vaca vacía','Vaca descarte','Vaca CUT','Semen nota','GNRH','Semen utilizado','Toros aptos','Toros descarte','Toros comentarios','Transf. % aprovech.','Observaciones']];
+  var H2=[['N° OT','Establecimiento','Dueño','CUIT','Fecha','Veterinario','Veterinario adjunto','Estado','Tipo','Total honorarios ($)','Total viáticos ($)','Vaca preñ. grande','Vaca preñ. chica','Vaca vacía','Vaca descarte','Vaca CUT','Semen nota','GNRH','Semen utilizado','Toros aptos','Toros descarte','Toros comentarios','Transf. % aprovech.','Observaciones']];
   ots.forEach(function(ot){
     var e=ot.estadisticas||{};
     var tipoExcel=getOtTipoLabel(ot);
     H2.push([ot.num||'',ot.establecimiento||'',ot.dueno||'',ot.cuit||'',
-      ot.fecha?fmtF(ot.fecha):'',ot.veterinario||'',ot.estado||'',tipoExcel==='—'?'':tipoExcel,
+      ot.fecha?fmtF(ot.fecha):'',ot.veterinario||'',ot.veterinario2||'',ot.estado||'',tipoExcel==='—'?'':tipoExcel,
       ot.totalHon||0,ot.totalViats||0,
       e.vpg||0,e.vpc||0,e.vv||0,e.vd||0,e.cut||0,e.semenNota||'',e.gnrh||0,e.semenUtil||'',
       e.torosAptos||0,e.torosDescarte||0,e.torosComent||'',e.transfAprov||0,ot.obs||'']);
