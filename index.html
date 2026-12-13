@@ -140,7 +140,16 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
 .badge-eliminada{background:#FCEBEB;color:#791F1F}
 .badge-ant-pend{background:#FFF3CD;color:#7A4F01;border:1px solid #E8C56B}
 .badge-ant-fact{background:#D1F2EB;color:#0B5345;border:1px solid #76D7C4}
+.badge-nc{background:#FCEBEB;color:#791F1F;border:1px solid #F1B0B0}
 .badges-stack{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+/* NOTAS DE CRÉDITO */
+.nc-neg{color:var(--red);font-weight:700}
+.nc-row-anulada{opacity:.5;text-decoration:line-through;background:#fafaf8}
+.nc-resumen-bar{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--red-light);border-radius:var(--radius);margin-top:10px;font-size:13px;font-weight:700;color:var(--red)}
+.nc-ot-info{font-size:12px;color:var(--text2);background:var(--bg);padding:8px 10px;border-radius:var(--radius);margin-bottom:10px;display:none}
+.nc-ot-info.visible{display:block}
+.nc-item{background:#FFF7F7;border-radius:var(--radius);padding:10px 14px;margin-bottom:8px;border-left:3px solid var(--red)}
+.nc-neto-box{background:var(--blue-light);border-radius:var(--radius-lg);padding:13px 16px;margin-top:10px;display:flex;flex-direction:column;gap:6px}
 /* ANTICIPO 25% */
 .anticipo-wrap{margin-top:10px;border:1.5px solid #d4a843;border-radius:var(--radius-lg);padding:12px;background:#FFFDF6}
 .anticipo-wrap.locked{background:#f5f5f3;border-color:var(--border)}
@@ -728,6 +737,86 @@ table.ot-table tr:hover td{background:#fafaf8}
     </div>
   </div>
 
+  <!-- NOTAS DE CRÉDITO -->
+  <div class="card" id="card-notas-credito" data-role="admin">
+    <div class="card-title">🧾 Notas de crédito</div>
+    <div class="info-box info">Las notas de crédito registran ajustes o anulaciones emitidas en facturación (<strong>SIN IVA</strong>) sin modificar la OT original. Impactan en el detalle de la OT, impresión y exportación a Excel.</div>
+
+    <div class="selector-base" style="margin-top:0">
+      <div class="selector-base-lbl">¿Cómo querés vincular la nota de crédito?</div>
+      <div class="radio-pills" style="margin-bottom:0">
+        <label class="radio-pill sel" id="rpl-nc-ot" onclick="setNcModo('ot')"><input type="radio" name="nc-modo" value="ot" checked> 📋 Vincular a una OT</label>
+        <label class="radio-pill" id="rpl-nc-cliente" onclick="setNcModo('cliente')"><input type="radio" name="nc-modo" value="cliente"> 🏢 Por cliente (sin OT)</label>
+      </div>
+    </div>
+
+    <div id="nc-panel-ot" style="margin-bottom:10px">
+      <div class="form-group">
+        <label class="lbl">Orden de trabajo <span class="req">*</span></label>
+        <select id="nc-ot-sel" onchange="onNcOtChange()"><option value="">— Seleccionar OT facturada o con anticipo/viático facturado —</option></select>
+      </div>
+    </div>
+    <div class="nc-ot-info" id="nc-ot-info"></div>
+
+    <div class="form-row cols3">
+      <div class="form-group"><label class="lbl">Establecimiento</label><input type="text" id="nc-estab" placeholder="Establecimiento" readonly></div>
+      <div class="form-group"><label class="lbl">Dueño / Razón social</label><input type="text" id="nc-dueno" placeholder="Propietario" readonly></div>
+      <div class="form-group"><label class="lbl">CUIT <span class="opt">(opcional)</span></label><input type="text" id="nc-cuit" placeholder="XX-XXXXXXXX-X" maxlength="13" inputmode="numeric" readonly></div>
+    </div>
+
+    <div class="form-row cols3">
+      <div class="form-group"><label class="lbl">Fecha <span class="req">*</span></label><input type="text" id="nc-fecha" placeholder="DD/MM/AAAA" maxlength="10" inputmode="numeric" oninput="maskDate(this)"></div>
+      <div class="form-group"><label class="lbl">N° Comprobante <span class="opt">(opcional)</span></label><input type="text" id="nc-comp" placeholder="Ej: NC A 0001-00001234"></div>
+      <div class="form-group">
+        <label class="lbl">Detalle / Concepto</label>
+        <select id="nc-concepto" onchange="onNcConceptoChange()">
+          <option value="general">General (monto único)</option>
+          <option value="honorarios">Solo honorarios</option>
+          <option value="viaticos">Solo viáticos</option>
+          <option value="desglosado">Desglosar honorarios + viáticos</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="nc-desglose-panel" style="display:none">
+      <div class="form-row cols2">
+        <div class="form-group"><label class="lbl">Monto honorarios ($ sin IVA)</label><input type="number" id="nc-monto-hon" min="0" step="0.01" placeholder="0.00" inputmode="decimal" oninput="calcNcDesglose()"></div>
+        <div class="form-group"><label class="lbl">Monto viáticos ($ sin IVA)</label><input type="number" id="nc-monto-viat" min="0" step="0.01" placeholder="0.00" inputmode="decimal" oninput="calcNcDesglose()"></div>
+      </div>
+    </div>
+
+    <div class="form-row cols2">
+      <div class="form-group"><label class="lbl">Monto total ($ sin IVA) <span class="req">*</span></label><input type="number" id="nc-monto" min="0" step="0.01" placeholder="0.00" inputmode="decimal"></div>
+      <div class="form-group"><label class="lbl">Motivo <span class="req">*</span></label><input type="text" id="nc-motivo" placeholder="Ej: Diferencia de preñeces, error de facturación..."></div>
+    </div>
+
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px;flex-wrap:wrap">
+      <button class="btn btn-secondary btn-sm" onclick="resetNcForm()">Limpiar</button>
+      <button class="btn btn-primary" onclick="guardarNC()">+ Registrar Nota de Crédito</button>
+    </div>
+
+    <div class="divider"></div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+      <div class="ot-filters" style="margin-bottom:0">
+        <button class="filter-pill active" id="nc-fil-activa" onclick="setNcFiltro('activa',this)">Activas</button>
+        <button class="filter-pill" id="nc-fil-todas" onclick="setNcFiltro('todas',this)">Todas (incl. anuladas)</button>
+      </div>
+      <input type="text" id="nc-buscar" placeholder="Buscar OT, cliente o motivo..." oninput="renderNotasCredito()" style="max-width:240px;font-size:13px;padding:6px 10px">
+    </div>
+
+    <div class="ot-table-wrap">
+      <table class="ot-table" style="min-width:620px">
+        <thead><tr><th>N° NC</th><th>Fecha</th><th>OT</th><th>Cliente</th><th>Detalle</th><th>Motivo</th><th style="text-align:right">Monto</th><th>Acciones</th></tr></thead>
+        <tbody id="nc-tbody"></tbody>
+      </table>
+    </div>
+    <div class="nc-resumen-bar" id="nc-resumen-bar" style="display:none">
+      <span>Total Notas de crédito activas</span>
+      <span id="nc-total-activas">-$ 0,00</span>
+    </div>
+  </div>
+
 </div>
 </div>
 
@@ -796,10 +885,17 @@ const db = firebase.firestore();
 let DB_OTS = [];
 let DB_CFG = {inmag:0, vacabuena:0, nafta:0};
 let DB_VETS = VETS_DEFAULT.slice();
+let DB_NCS = [];
+let ncModo = 'ot';
+let ncFiltroEstado = 'activa';
+
+// Hook preparado para la spec de roles (Administración)
+function esAdmin(){ return true; }
 
 function loadOTs(){ return DB_OTS; }
 function loadCfg(){ return DB_CFG; }
 function loadVets(){ return DB_VETS; }
+function loadNCs(){ return DB_NCS; }
 
 async function initFirebase() {
   try {
@@ -816,10 +912,17 @@ async function initFirebase() {
     otSnapshot.forEach(function(doc) {
       DB_OTS.push(doc.data());
     });
+    const ncSnapshot = await db.collection('notas_credito').get();
+    DB_NCS = [];
+    ncSnapshot.forEach(function(doc) {
+      DB_NCS.push(doc.data());
+    });
     populateVetSelects();
     loadNaftaRef();
     renderConfig();
     renderVets();
+    populateNcOtSelect();
+    renderNotasCredito();
     updateBadge();
     var listaActive = document.getElementById('page-lista') && document.getElementById('page-lista').classList.contains('active');
     if (listaActive) {
@@ -915,7 +1018,7 @@ function showPage(id){
   var nb=document.getElementById('nav-'+id);
   if(nb)nb.classList.add('active');
   if(id==='lista'){renderLista();}
-  if(id==='config'){renderConfig();renderVets();}
+  if(id==='config'){renderConfig();renderVets();populateNcOtSelect();renderNotasCredito();var ncf=document.getElementById('nc-fecha');if(ncf&&!ncf.value)ncf.value=fmtFHoy();}
   updateBadge();
   window.scrollTo(0,0);
 }
@@ -1548,9 +1651,13 @@ function anticipoBadgeHtml(antEstado){
   return'';
 }
 function badgesEstadoOtHtml(ot){
-  var main=badgeHtml(ot.estado);
+  var parts=[badgeHtml(ot.estado)];
   var ant=anticipoBadgeHtml(getOtAnticipoEstado(ot));
-  return ant?'<div class="badges-stack">'+main+ant+'</div>':main;
+  if(ant)parts.push(ant);
+  if(ot&&ot.id&&getNcsByOt(ot.id,true).length>0){
+    parts.push('<span class="badge badge-nc">🧾 Con NC</span>');
+  }
+  return parts.length>1?'<div class="badges-stack">'+parts.join('')+'</div>':parts[0];
 }
 function leerAnticipoSrv(id){
   if(!isAnticipoActivo(id))return null;
@@ -1970,6 +2077,29 @@ function verDetalle(id){
     '</div>'
     :'<div class="total-box"><div class="total-label">Total honorarios</div><div class="total-val">$ '+fmt(ot.totalHon||0)+'</div></div>';
 
+  var ncsOt=getNcsByOt(ot.id,true);
+  var ncsCardHtml='';
+  if(ncsOt.length){
+    var totNcOt=ncsOt.reduce(function(s,nc){return s+(parseFloat(nc.monto)||0);},0);
+    var totBrutoOt=getOtTotalFacturado(ot);
+    var netoOt=totBrutoOt-totNcOt;
+    var ncsRowsHtml=ncsOt.map(function(nc){
+      var det=ncConceptoLabel(nc.concepto);
+      if(nc.concepto==='desglosado')det+=' (Hon: $'+fmt(nc.montoHon||0)+' / Viat: $'+fmt(nc.montoViat||0)+')';
+      return'<div class="nc-item">'+
+        '<div class="srv-item-row" style="font-weight:700;color:var(--red)"><span>'+escHtml(nc.num)+(nc.nroComprobante?' · '+escHtml(nc.nroComprobante):'')+'</span><span>-$ '+fmt(nc.monto||0)+'</span></div>'+
+        '<div class="srv-item-row"><span>Fecha: '+fmtF(nc.fecha)+' · '+escHtml(det)+'</span></div>'+
+        '<div class="srv-item-row"><span>Motivo: '+escHtml(nc.motivo||'—')+'</span></div>'+
+      '</div>';
+    }).join('');
+    ncsCardHtml='<div class="card"><div class="card-title">🧾 Notas de crédito aplicadas</div>'+ncsRowsHtml+
+      '<div class="nc-neto-box">'+
+        '<div style="display:flex;justify-content:space-between;font-size:13px;color:var(--text2)"><span>Total facturado OT</span><strong>$ '+fmt(totBrutoOt)+'</strong></div>'+
+        '<div style="display:flex;justify-content:space-between;font-size:13px;color:var(--red)"><span>Notas de crédito aplicadas</span><strong>-$ '+fmt(totNcOt)+'</strong></div>'+
+        '<div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid rgba(24,95,165,.2);padding-top:6px"><span style="font-size:13px;font-weight:700;color:var(--blue)">Total neto facturado</span><span style="font-size:19px;font-weight:700;color:var(--blue)">$ '+fmt(netoOt)+'</span></div>'+
+      '</div></div>';
+  }
+
   document.getElementById('detalle-container').innerHTML=
     '<div style="display:flex;align-items:center;gap:10px;margin-bottom:1rem;flex-wrap:wrap">'+
     '<button class="btn btn-secondary btn-sm" onclick="showPage(\'lista\')">← Volver</button>'+
@@ -1991,6 +2121,7 @@ function verDetalle(id){
     '<div class="card"><div class="card-title">🔬 Servicios</div>'+srvHtml+totalHonBoxHtml+'</div>'+
     '<div class="card"><div class="card-title">🚗 Viáticos</div>'+viatsHtml+
     '<div style="margin-top:8px;font-size:13px;font-weight:600;color:var(--green)">Total viáticos no facturados: $ '+fmt(ot.totalViats||0)+'</div></div>'+
+    ncsCardHtml+
     (fotosHtml?'<div class="card"><div class="card-title">📎 Fotos y adjuntos</div>'+fotosHtml+'</div>':'')+
     (!elim?'<div class="card"><div class="card-title">⚙️ Cambiar estado</div>'+
     '<div class="flow-row">'+antFactBtn+(flowBtns||'<span style="font-size:13px;color:var(--text3)">Estado final</span>')+elimBtn+'</div></div>'+
@@ -2384,6 +2515,19 @@ function imprimirOT(id){
     });
     doc+='</tbody></table><div style="text-align:right;font-size:14px">Total viáticos: $ '+fmt(ot.totalViats||0)+'</div>';
   }
+  var ncsPrint=getNcsByOt(ot.id,true);
+  if(ncsPrint.length){
+    var totNcP=ncsPrint.reduce(function(s,nc){return s+(parseFloat(nc.monto)||0);},0);
+    var netoP=getOtTotalFacturado(ot)-totNcP;
+    doc+='<div style="margin-top:14px;color:#A32D2D"><strong>Notas de crédito aplicadas:</strong></div><table><thead><tr><th>N° NC</th><th>Fecha</th><th>Detalle</th><th>Motivo</th><th style="text-align:right">Monto</th></tr></thead><tbody>';
+    ncsPrint.forEach(function(nc){
+      var detP=ncConceptoLabel(nc.concepto)+(nc.concepto==='desglosado'?' (H: $'+fmt(nc.montoHon||0)+' / V: $'+fmt(nc.montoViat||0)+')':'');
+      doc+='<tr><td>'+escHtml(nc.num)+(nc.nroComprobante?' ('+escHtml(nc.nroComprobante)+')':'')+'</td><td>'+fmtF(nc.fecha)+'</td><td>'+escHtml(detP)+'</td><td>'+escHtml(nc.motivo||'—')+'</td><td style="text-align:right;color:#A32D2D;font-weight:700">-$ '+fmt(nc.monto||0)+'</td></tr>';
+    });
+    doc+='</tbody></table>';
+    doc+='<div style="text-align:right;font-size:14px;color:#A32D2D">Total notas de crédito: <strong>-$ '+fmt(totNcP)+'</strong></div>';
+    doc+='<div style="text-align:right;font-size:16px;color:#185FA5;margin-top:3px">Total neto facturado: <strong>$ '+fmt(netoP)+'</strong></div>';
+  }
   if(ot.obs)doc+='<div style="margin-top:16px;padding:10px;background:#f7f7f5;border-radius:6px"><strong>Obs:</strong> '+ot.obs+'</div>';
   doc+='<div style="margin-top:24px;font-size:10px;color:#aaa;border-top:1px solid #eee;padding-top:10px">Generado '+new Date().toLocaleString('es-AR')+'</div>';
   doc+='<scr'+'ipt>window.print()<'+'/scr'+'ipt></body></html>';
@@ -2441,17 +2585,45 @@ function exportarExcel(){
         ot.fecha?fmtF(ot.fecha):'',ot.veterinario||'',ot.veterinario2||'',ot.estado||'',antEstOt,srvTipoExcel==='—'?'':srvTipoExcel,
         s.nombre||'','Única',cant,kgsUnitExcel,totalKgsExcel,precioExcel,tipoHonExcel,h.total||0,viatsTotal,detalleToros]);
     });
+    // Filas negativas de Notas de crédito vinculadas a esta OT
+    getNcsByOt(ot.id,true).forEach(function(nc){
+      var d=getNcMontosDesglose(nc);
+      var ncSrvLabel=nc.num+(nc.nroComprobante?' ('+nc.nroComprobante+')':'');
+      var ncDet=ncConceptoLabel(nc.concepto)+(nc.motivo?' · '+nc.motivo:'');
+      H1.push([ot.num||'',ot.establecimiento||'',ot.dueno||'',ot.cuit||'',ot.contacto||'',
+        nc.fecha?fmtF(nc.fecha):'',ot.veterinario||'',ot.veterinario2||'',ot.estado||'',antEstOt,'Nota de crédito',
+        ncSrvLabel,'Nota de crédito','','','','',ncConceptoLabel(nc.concepto),d.hon?-d.hon:0,d.viat?-d.viat:'',ncDet]);
+    });
   });
 
-  var H2=[['N° OT','Establecimiento','Dueño','CUIT','Fecha','Veterinario','Veterinario adjunto','Estado','Estado anticipo','Tipo','Honorarios anticipo ($)','Honorarios restantes ($)','Total honorarios ($)','Total viáticos ($)','Vaca preñ. grande','Vaca preñ. chica','Vaca vacía','Vaca descarte','Vaca CUT','Semen nota','GNRH','Semen utilizado','Toros aptos','Toros descarte','Toros comentarios','Transf. % aprovech.','Observaciones']];
+  // Filas negativas de Notas de crédito sin OT (por cliente)
+  var filtroVetH1=(document.getElementById('filtro-vet')||{}).value||'';
+  var filtroEstabH1=normTxt((document.getElementById('filtro-estab')||{}).value||'');
+  var ncsSinOt=(!filtroVetH1&&(currentFilter==='todas'||currentFilter==='facturada'))?loadNCs().filter(function(nc){
+    if(nc.otId||nc.estado==='anulada')return false;
+    if(filtroEstabH1&&normTxt(nc.establecimiento).indexOf(filtroEstabH1)<0&&normTxt(nc.dueno).indexOf(filtroEstabH1)<0)return false;
+    return true;
+  }):[];
+  ncsSinOt.forEach(function(nc){
+    var d=getNcMontosDesglose(nc);
+    var ncSrvLabel=nc.num+(nc.nroComprobante?' ('+nc.nroComprobante+')':'');
+    var ncDet=ncConceptoLabel(nc.concepto)+(nc.motivo?' · '+nc.motivo:'');
+    H1.push(['(Sin OT)',nc.establecimiento||'',nc.dueno||'',nc.cuit||'','',
+      nc.fecha?fmtF(nc.fecha):'','','','nota-credito','','Nota de crédito',
+      ncSrvLabel,'Nota de crédito','','','','',ncConceptoLabel(nc.concepto),d.hon?-d.hon:0,d.viat?-d.viat:'',ncDet]);
+  });
+
+  var H2=[['N° OT','Establecimiento','Dueño','CUIT','Fecha','Veterinario','Veterinario adjunto','Estado','Estado anticipo','Tipo','Honorarios anticipo ($)','Honorarios restantes ($)','Total honorarios ($)','Total viáticos ($)','Notas de crédito ($)','Neto facturado ($)','Vaca preñ. grande','Vaca preñ. chica','Vaca vacía','Vaca descarte','Vaca CUT','Semen nota','GNRH','Semen utilizado','Toros aptos','Toros descarte','Toros comentarios','Transf. % aprovech.','Observaciones']];
   ots.forEach(function(ot){
     var e=ot.estadisticas||{};
     var tipoExcel=getOtTipoLabel(ot);
     var totAntH2=(ot.servicios||[]).reduce(function(acc,s){return acc+((s.anticipo&&s.anticipo.estado!=='ninguno'&&s.anticipo.honorario)?(s.anticipo.honorario.total||0):0);},0);
     var totRestH2=(ot.servicios||[]).reduce(function(acc,s){return acc+(s.honorario?(s.honorario.total||0):0);},0);
+    var totNcH2=getTotalNcsOt(ot.id);
+    var netoH2=(totAntH2+totRestH2+(ot.totalViats||0))-totNcH2;
     H2.push([ot.num||'',ot.establecimiento||'',ot.dueno||'',ot.cuit||'',
       ot.fecha?fmtF(ot.fecha):'',ot.veterinario||'',ot.veterinario2||'',ot.estado||'',antEstadoLabel(getOtAnticipoEstado(ot)),tipoExcel==='—'?'':tipoExcel,
-      totAntH2,totRestH2,totAntH2+totRestH2,ot.totalViats||0,
+      totAntH2,totRestH2,totAntH2+totRestH2,ot.totalViats||0,totNcH2?-totNcH2:0,netoH2,
       e.vpg||0,e.vpc||0,e.vv||0,e.vd||0,e.cut||0,e.semenNota||'',e.gnrh||0,e.semenUtil||'',
       e.torosAptos||0,e.torosDescarte||0,e.torosComent||'',e.transfAprov||0,ot.obs||'']);
   });
@@ -2473,9 +2645,28 @@ function exportarExcel(){
     });
   });
 
-  generarXLSX([{nombre:'Facturación',datos:H1},{nombre:'Estadísticas',datos:H2},{nombre:'Viáticos',datos:H3}],
+  var otIdsSet={};
+  ots.forEach(function(o){otIdsSet[o.id]=true;});
+  var H4=[['N° NC','N° Comprobante','Fecha','N° OT','Establecimiento','Dueño','CUIT','Concepto','Motivo','Monto Honorarios ($)','Monto Viáticos ($)','Monto Total ($)','Estado','Creada por']];
+  loadNCs().slice().sort(function(a,b){return new Date(b.creado||0)-new Date(a.creado||0);}).forEach(function(nc){
+    if(nc.otId&&!otIdsSet[nc.otId])return;
+    if(!nc.otId){
+      if(filtroVetH1)return;
+      if(filtroEstabH1&&normTxt(nc.establecimiento).indexOf(filtroEstabH1)<0&&normTxt(nc.dueno).indexOf(filtroEstabH1)<0)return;
+    }
+    var anulada=nc.estado==='anulada';
+    var d=getNcMontosDesglose(nc);
+    H4.push([
+      nc.num||'',nc.nroComprobante||'',nc.fecha?fmtF(nc.fecha):'',nc.otNum||'(Sin OT)',
+      nc.establecimiento||'',nc.dueno||'',nc.cuit||'',ncConceptoLabel(nc.concepto),nc.motivo||'',
+      anulada?0:(d.hon?-d.hon:0),anulada?0:(d.viat?-d.viat:0),anulada?0:-(parseFloat(nc.monto)||0),
+      anulada?'Anulada':'Activa',nc.creadoPor||''
+    ]);
+  });
+
+  generarXLSX([{nombre:'Facturación',datos:H1},{nombre:'Estadísticas',datos:H2},{nombre:'Viáticos',datos:H3},{nombre:'Notas de crédito',datos:H4}],
     'TranqueraAbierta_'+filtroLabel+'_'+new Date().toISOString().slice(0,10)+'.xlsx');
-  toast('Exportando '+ots.length+' OT — 3 hojas ✓');
+  toast('Exportando '+ots.length+' OT — 4 hojas ✓');
 }
 
 // ===== MOTOR XLSX NATIVO =====
@@ -2527,6 +2718,280 @@ function generarXLSX(hojas,filename){
   var a=document.createElement('a');a.href=url;a.download=filename;
   document.body.appendChild(a);a.click();
   setTimeout(function(){URL.revokeObjectURL(url);document.body.removeChild(a);},200);
+}
+
+// ===== NOTAS DE CRÉDITO =====
+function nextNcNum(){
+  var ncs=loadNCs();
+  if(!ncs.length)return'NC-001';
+  var m=Math.max.apply(null,ncs.map(function(nc){return parseInt((nc.num||'NC-0').replace('NC-',''))||0;}));
+  return'NC-'+String(m+1).padStart(3,'0');
+}
+function ncConceptoLabel(c){
+  if(c==='honorarios')return'Honorarios';
+  if(c==='viaticos')return'Viáticos';
+  if(c==='desglosado')return'Hon. + Viat.';
+  return'General';
+}
+function getOtTotalFacturado(ot){
+  if(!ot)return 0;
+  var viatsAll=(ot.viaticos||[]).reduce(function(s,vt){return s+(parseFloat(vt.total)||0);},0);
+  if(ot.estado==='facturada'){
+    var totAnt=(ot.servicios||[]).reduce(function(acc,s){return acc+((s.anticipo&&s.anticipo.estado!=='ninguno'&&s.anticipo.honorario)?(parseFloat(s.anticipo.honorario.total)||0):0);},0);
+    var totRest=(ot.servicios||[]).reduce(function(acc,s){return acc+(s.honorario?(parseFloat(s.honorario.total)||0):0);},0);
+    return totAnt+totRest+viatsAll;
+  }
+  var antFact=(ot.servicios||[]).reduce(function(acc,s){return acc+((s.anticipo&&s.anticipo.estado==='facturado'&&s.anticipo.honorario)?(parseFloat(s.anticipo.honorario.total)||0):0);},0);
+  var viatFact=(ot.viaticos||[]).filter(function(vt){return vt.facturado;}).reduce(function(s,vt){return s+(parseFloat(vt.total)||0);},0);
+  return antFact+viatFact;
+}
+function isOtElegibleNc(ot){
+  if(!ot||ot.estado==='eliminada')return false;
+  if(ot.estado==='facturada')return true;
+  if(getOtAnticipoEstado(ot)==='facturado')return true;
+  if((ot.viaticos||[]).some(function(vt){return vt.facturado&&(parseFloat(vt.total)||0)>0;}))return true;
+  return false;
+}
+function getNcsByOt(otId,soloActivas){
+  if(!otId)return[];
+  return loadNCs().filter(function(nc){
+    return nc.otId===otId&&(!soloActivas||nc.estado!=='anulada');
+  }).sort(function(a,b){return new Date(b.creado||0)-new Date(a.creado||0);});
+}
+function getTotalNcsOt(otId){
+  return getNcsByOt(otId,true).reduce(function(s,nc){return s+(parseFloat(nc.monto)||0);},0);
+}
+function getNcMontosDesglose(nc){
+  var m=parseFloat(nc.monto)||0;
+  if(nc.concepto==='viaticos')return{hon:0,viat:m};
+  if(nc.concepto==='desglosado')return{hon:parseFloat(nc.montoHon)||0,viat:parseFloat(nc.montoViat)||0};
+  return{hon:m,viat:0};
+}
+function setNcModo(modo){
+  ncModo=modo==='cliente'?'cliente':'ot';
+  var rOt=document.getElementById('rpl-nc-ot');
+  var rCli=document.getElementById('rpl-nc-cliente');
+  if(rOt)rOt.classList.toggle('sel',ncModo==='ot');
+  if(rCli)rCli.classList.toggle('sel',ncModo==='cliente');
+  var rad=document.querySelector('input[name="nc-modo"][value="'+ncModo+'"]');
+  if(rad)rad.checked=true;
+  var pOt=document.getElementById('nc-panel-ot');
+  if(pOt)pOt.style.display=ncModo==='ot'?'block':'none';
+  var info=document.getElementById('nc-ot-info');
+  if(info&&ncModo==='cliente'){info.classList.remove('visible');info.innerHTML='';}
+  ['nc-estab','nc-dueno','nc-cuit'].forEach(function(id){
+    var el=document.getElementById(id);
+    if(!el)return;
+    el.readOnly=(ncModo==='ot');
+    if(ncModo==='cliente')el.value='';
+  });
+  if(ncModo==='ot')onNcOtChange();
+}
+function populateNcOtSelect(){
+  var sel=document.getElementById('nc-ot-sel');
+  if(!sel)return;
+  var cur=sel.value;
+  var elegibles=loadOTs().filter(isOtElegibleNc).sort(function(a,b){return new Date(b.creado||0)-new Date(a.creado||0);});
+  sel.innerHTML='<option value="">— Seleccionar OT facturada o con anticipo/viático facturado —</option>'+
+    elegibles.map(function(ot){
+      var cli=ot.establecimiento||ot.dueno||'Sin nombre';
+      var totF=getOtTotalFacturado(ot);
+      var tag=ot.estado==='facturada'?'Facturada':'Parcial fact.';
+      return'<option value="'+ot.id+'">'+escHtml(ot.num+' — '+cli+' ('+tag+' · $ '+fmt(totF)+')')+'</option>';
+    }).join('');
+  sel.value=cur;
+}
+function onNcOtChange(){
+  var sel=document.getElementById('nc-ot-sel');
+  var info=document.getElementById('nc-ot-info');
+  var otId=sel?sel.value:'';
+  var ot=otId?loadOTs().find(function(o){return o.id===otId;}):null;
+  var fE=document.getElementById('nc-estab');
+  var fD=document.getElementById('nc-dueno');
+  var fC=document.getElementById('nc-cuit');
+  if(!ot){
+    if(fE)fE.value='';if(fD)fD.value='';if(fC)fC.value='';
+    if(info){info.classList.remove('visible');info.innerHTML='';}
+    return;
+  }
+  if(fE)fE.value=ot.establecimiento||'';
+  if(fD)fD.value=ot.dueno||'';
+  if(fC)fC.value=ot.cuit||'';
+  if(info){
+    var totF=getOtTotalFacturado(ot);
+    var totNc=getTotalNcsOt(ot.id);
+    var neto=totF-totNc;
+    info.innerHTML='<strong>'+escHtml(ot.num)+'</strong> · Total facturado: <strong>$ '+fmt(totF)+'</strong>'+
+      (totNc>0?' · NCs previas: <span class="nc-neg">-$ '+fmt(totNc)+'</span>':'')+
+      ' · Neto actual: <strong>$ '+fmt(neto)+'</strong>';
+    info.classList.add('visible');
+  }
+}
+function onNcConceptoChange(){
+  var c=v('nc-concepto');
+  var dp=document.getElementById('nc-desglose-panel');
+  var mEl=document.getElementById('nc-monto');
+  var esDesg=c==='desglosado';
+  if(dp)dp.style.display=esDesg?'block':'none';
+  if(mEl)mEl.readOnly=esDesg;
+  if(esDesg)calcNcDesglose();
+}
+function calcNcDesglose(){
+  var h=n('nc-monto-hon');
+  var vt=n('nc-monto-viat');
+  var mEl=document.getElementById('nc-monto');
+  if(mEl)mEl.value=(h+vt)>0?(h+vt).toFixed(2):'';
+}
+function resetNcForm(){
+  var sel=document.getElementById('nc-ot-sel');if(sel)sel.value='';
+  ['nc-estab','nc-dueno','nc-cuit','nc-comp','nc-monto','nc-monto-hon','nc-monto-viat','nc-motivo'].forEach(function(id){
+    var el=document.getElementById(id);if(el)el.value='';
+  });
+  var f=document.getElementById('nc-fecha');if(f)f.value=fmtFHoy();
+  var c=document.getElementById('nc-concepto');if(c)c.value='general';
+  onNcConceptoChange();
+  setNcModo('ot');
+}
+function guardarNC(){
+  if(!esAdmin()){toast('Solo Administración puede registrar notas de crédito');return;}
+  var otId=ncModo==='ot'?v('nc-ot-sel'):'';
+  var ot=otId?loadOTs().find(function(o){return o.id===otId;}):null;
+  if(ncModo==='ot'&&!ot){toast('Seleccioná una OT o cambiá a modo "Por cliente"');return;}
+  var estab=v('nc-estab').trim();
+  var dueno=v('nc-dueno').trim();
+  var cuit=v('nc-cuit').trim();
+  if(!estab&&!dueno){toast('Completá al menos Establecimiento o Dueño/Razón social');return;}
+  var fecha=v('nc-fecha').trim()||fmtFHoy();
+  var concepto=v('nc-concepto')||'general';
+  var monto=n('nc-monto');
+  var montoHon=concepto==='honorarios'?monto:(concepto==='desglosado'?n('nc-monto-hon'):0);
+  var montoViat=concepto==='viaticos'?monto:(concepto==='desglosado'?n('nc-monto-viat'):0);
+  if(monto<=0){toast('Ingresá un monto mayor a 0');return;}
+  var motivo=v('nc-motivo').trim();
+  if(!motivo){toast('Ingresá el motivo de la nota de crédito');return;}
+
+  var persistir=function(){
+    var user=firebase.auth().currentUser;
+    var ahora=new Date().toISOString();
+    var nc={
+      id:Date.now().toString(),
+      num:nextNcNum(),
+      nroComprobante:v('nc-comp').trim(),
+      modoVinculo:ot?'ot':'cliente',
+      otId:ot?ot.id:null,
+      otNum:ot?ot.num:'',
+      establecimiento:estab,
+      dueno:dueno,
+      cuit:cuit,
+      fecha:fecha,
+      concepto:concepto,
+      monto:parseFloat(monto.toFixed(2)),
+      montoHon:parseFloat(montoHon.toFixed(2)),
+      montoViat:parseFloat(montoViat.toFixed(2)),
+      motivo:motivo,
+      estado:'activa',
+      creadoPor:user?user.email:'',
+      creado:ahora,
+      anuladaPor:null,
+      fechaAnulacion:null
+    };
+    db.collection('notas_credito').doc(nc.id).set(nc).then(function(){
+      DB_NCS.push(nc);
+      toast('Nota de crédito '+nc.num+' registrada ✓');
+      resetNcForm();
+      renderNotasCredito();
+    }).catch(function(e){
+      console.error(e);
+      toast('Error guardando nota de crédito en Firebase');
+    });
+  };
+
+  if(ot){
+    var totF=getOtTotalFacturado(ot);
+    var prevNc=getTotalNcsOt(ot.id);
+    if(prevNc+monto>totF+0.01){
+      abrirModal('Monto supera lo facturado',
+        'La suma de notas de crédito ($ '+fmt(prevNc+monto)+') supera el total facturado de '+ot.num+' ($ '+fmt(totF)+'). ¿Querés registrarla igual?',
+        function(){cerrarModal();persistir();});
+      return;
+    }
+  }
+  persistir();
+}
+function anularNC(id){
+  if(!esAdmin()){toast('Solo Administración puede anular notas de crédito');return;}
+  var nc=loadNCs().find(function(x){return x.id===id;});
+  if(!nc||nc.estado==='anulada')return;
+  abrirModal('¿Anular '+nc.num+'?',
+    'La nota de crédito '+nc.num+' ($ '+fmt(nc.monto)+') quedará marcada como ANULADA y dejará de descontar en los totales y reportes. Seguirá visible en el historial.',
+    function(){
+      var user=firebase.auth().currentUser;
+      var ahora=new Date().toISOString();
+      var upd={estado:'anulada',anuladaPor:user?user.email:'',fechaAnulacion:ahora};
+      db.collection('notas_credito').doc(id).update(upd).then(function(){
+        Object.assign(nc,upd);
+        cerrarModal();
+        toast(nc.num+' anulada ✓');
+        renderNotasCredito();
+        onNcOtChange();
+      }).catch(function(e){
+        console.error(e);
+        toast('Error anulando nota de crédito');
+      });
+    });
+}
+function setNcFiltro(f,btn){
+  ncFiltroEstado=f;
+  ['nc-fil-activa','nc-fil-todas'].forEach(function(id){
+    var el=document.getElementById(id);if(el)el.classList.remove('active');
+  });
+  if(btn)btn.classList.add('active');
+  renderNotasCredito();
+}
+function renderNotasCredito(){
+  var tbody=document.getElementById('nc-tbody');
+  var bar=document.getElementById('nc-resumen-bar');
+  var totEl=document.getElementById('nc-total-activas');
+  if(!tbody)return;
+  var q=normTxt((document.getElementById('nc-buscar')||{}).value||'');
+  var ncs=loadNCs().slice().sort(function(a,b){return new Date(b.creado||0)-new Date(a.creado||0);});
+  if(ncFiltroEstado==='activa')ncs=ncs.filter(function(nc){return nc.estado!=='anulada';});
+  if(q){
+    ncs=ncs.filter(function(nc){
+      return normTxt(nc.num).indexOf(q)>=0||normTxt(nc.otNum).indexOf(q)>=0||
+        normTxt(nc.establecimiento).indexOf(q)>=0||normTxt(nc.dueno).indexOf(q)>=0||
+        normTxt(nc.motivo).indexOf(q)>=0||normTxt(nc.nroComprobante).indexOf(q)>=0;
+    });
+  }
+  if(!ncs.length){
+    tbody.innerHTML='<tr><td colspan="8" class="empty-state" style="padding:1.5rem">No hay notas de crédito registradas</td></tr>';
+    if(bar)bar.style.display='none';
+    return;
+  }
+  var totAct=0;
+  tbody.innerHTML=ncs.map(function(nc){
+    var anulada=nc.estado==='anulada';
+    if(!anulada)totAct+=parseFloat(nc.monto)||0;
+    var cli=nc.establecimiento||nc.dueno||'—';
+    var det=ncConceptoLabel(nc.concepto);
+    if(nc.concepto==='desglosado')det+=' (H: $'+fmt(nc.montoHon||0)+' / V: $'+fmt(nc.montoViat||0)+')';
+    var numHtml='<strong>'+escHtml(nc.num)+'</strong>'+(nc.nroComprobante?'<div style="font-size:10px;color:var(--text3)">'+escHtml(nc.nroComprobante)+'</div>':'')+(anulada?'<div><span class="badge badge-eliminada" style="font-size:10px;padding:2px 6px">Anulada</span></div>':'');
+    var otCell=nc.otId?'<button class="link-btn" onclick="verDetalle(\''+nc.otId+'\')">'+escHtml(nc.otNum||'Ver OT')+'</button>':'<span style="color:var(--text3);font-size:11px">Sin OT</span>';
+    return'<tr class="'+(anulada?'nc-row-anulada':'')+'">'+
+      '<td>'+numHtml+'</td>'+
+      '<td>'+fmtF(nc.fecha)+'</td>'+
+      '<td>'+otCell+'</td>'+
+      '<td>'+escHtml(cli)+(nc.cuit?'<div style="font-size:10px;color:var(--text3)">'+escHtml(nc.cuit)+'</div>':'')+'</td>'+
+      '<td style="font-size:11px">'+escHtml(det)+'</td>'+
+      '<td style="font-size:12px">'+escHtml(nc.motivo||'')+'</td>'+
+      '<td style="text-align:right;white-space:nowrap" class="nc-neg">-$ '+fmt(nc.monto||0)+'</td>'+
+      '<td style="white-space:nowrap">'+(!anulada&&esAdmin()?'<button class="btn btn-danger btn-sm" onclick="anularNC(\''+nc.id+'\')">Anular</button>':'—')+'</td>'+
+    '</tr>';
+  }).join('');
+  if(bar&&totEl){
+    bar.style.display='flex';
+    totEl.textContent='-$ '+fmt(totAct);
+  }
 }
 
 // ===== CONFIG =====
@@ -2613,7 +3078,7 @@ auth.onAuthStateChanged(user => {
   } else {
     // Sin sesión: Muestra la pantalla de login y vacía los datos en memoria por seguridad
     document.getElementById('login-screen').style.display = 'flex';
-    DB_OTS = []; DB_CFG = {};
+    DB_OTS = []; DB_CFG = {}; DB_NCS = [];
   }
 });
 </script>
