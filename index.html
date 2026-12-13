@@ -1990,9 +1990,26 @@ function exportarExcel(){
       e.torosAptos||0,e.torosDescarte||0,e.torosComent||'',e.transfAprov||0,ot.obs||'']);
   });
 
-  generarXLSX([{nombre:'Facturación',datos:H1},{nombre:'Estadísticas',datos:H2}],
+  var filtroVet=(document.getElementById('filtro-vet')||{}).value||'';
+  var H3=[['N° OT','Establecimiento','Dueño','Estado OT','Fecha OT','Fecha viático','Veterinario (viático)','Móvil de','Km (ida)','Nafta $/L','Total viático ($)','Viático facturado']];
+  ots.forEach(function(ot){
+    (ot.viaticos||[]).forEach(function(vt){
+      var km=parseFloat(vt.km)||0;
+      var total=parseFloat(vt.total)||0;
+      if(km===0&&total===0)return;
+      if(filtroVet&&vt.vet!==filtroVet&&vt.movil!==filtroVet)return;
+      H3.push([
+        ot.num||'',ot.establecimiento||'',ot.dueno||'',ot.estado||'',
+        ot.fecha?fmtF(ot.fecha):'',vt.fecha?fmtF(vt.fecha):'',
+        vt.vet||'',vt.movil||'',km,parseFloat(vt.nafta)||0,total,
+        vt.facturado?'Sí':'No'
+      ]);
+    });
+  });
+
+  generarXLSX([{nombre:'Facturación',datos:H1},{nombre:'Estadísticas',datos:H2},{nombre:'Viáticos',datos:H3}],
     'TranqueraAbierta_'+filtroLabel+'_'+new Date().toISOString().slice(0,10)+'.xlsx');
-  toast('Exportando '+ots.length+' OT — 2 hojas ✓');
+  toast('Exportando '+ots.length+' OT — 3 hojas ✓');
 }
 
 // ===== MOTOR XLSX NATIVO =====
