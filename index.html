@@ -1666,7 +1666,10 @@ function verDetalle(id){
     '<div style="display:flex;gap:8px;margin-top:1rem;flex-wrap:wrap">'+
     (editable?'<button class="btn btn-secondary" onclick="editarOT(\''+ot.id+'\')">✏️ Editar</button>':'')+
     '<button class="btn btn-secondary" onclick="imprimirOT(\''+ot.id+'\')">🖨 Imprimir</button>'+
-    '</div>':'<div class="card"><div style="font-size:13px;color:var(--text2)">🗑 Orden eliminada — solo visualización.</div></div>');
+    '</div>':'<div class="card"><div style="font-size:13px;color:var(--text2)">🗑 Orden eliminada — solo visualización.</div></div>'+
+    '<div style="display:flex;gap:8px;margin-top:1rem;flex-wrap:wrap">'+
+    '<button class="btn btn-secondary" onclick="imprimirOT(\''+ot.id+'\')">🖨 Imprimir</button>'+
+    '</div>');
 
   showPage('detalle');
 }
@@ -1866,33 +1869,59 @@ function cerrarModal(){document.getElementById('modal-overlay').classList.remove
 function imprimirOT(id){
   var ot=loadOTs().find(function(o){return o.id===id;});if(!ot)return;
   var multiTipo=getOtTipos(ot).length>1;
+  var fmtKg=function(x){
+    var num=parseFloat(x)||0;
+    return num.toLocaleString('es-AR',{minimumFractionDigits:0,maximumFractionDigits:2});
+  };
+  var totKgs={inmag:0,vacabuena:0,otros:0};
   var srvRows='';
   (ot.servicios||[]).forEach(function(s){
     var h=s.honorario||{};
     var torosPaj=(s.toros&&s.toros.length)?s.toros.reduce(function(acc,t){return acc+(t.pajuelas||0);},0):null;
-    var cant=s.cantFacturada!=null?s.cantFacturada:(s.cantidad!=null?s.cantidad:(h.totalPajuelas!=null?h.totalPajuelas:(torosPaj!=null?torosPaj:(s.transferidos||s.embriones||'—'))));
+    var cantNum=s.cantFacturada!=null?s.cantFacturada:(s.cantidad!=null?s.cantidad:(h.totalPajuelas!=null?h.totalPajuelas:(torosPaj!=null?torosPaj:(s.transferidos!=null?s.transferidos:(s.embriones!=null?s.embriones:null)))));
+    var cant=(cantNum!=null&&cantNum!=='')?cantNum:'—';
     var honDesc='';
     if(h.tipo==='pajuelas'){
-      honDesc=(h.totalPajuelas!=null?h.totalPajuelas:(torosPaj||0))+' paj. × $'+(h.precioPajuela||0);
+      var pajN=h.totalPajuelas!=null?h.totalPajuelas:(torosPaj||0);
+      honDesc=pajN+' paj. × $ '+fmt(h.precioPajuela||0)+'/paj';
     } else if(h.tipo==='kgs/pajuela'){
       var uLbl=h.unidad==='vacabuena'?'Vaca buena':(h.unidad==='inmag'?'INMAG':'');
+      var idxKg=h.kgsPajuela!=null?h.kgsPajuela:(h.kgsPor||0);
       if(h.totalKgs!=null){
-        honDesc=(uLbl?uLbl+' · ':'')+(h.kgsPajuela||h.kgsPor||0)+' kg/paj · '+h.totalKgs+' kgs × $'+(h.precio||0)+'/kg';
+        var pajN2=h.totalPajuelas!=null?h.totalPajuelas:(torosPaj||0);
+        honDesc=(uLbl?uLbl+' · ':'')+pajN2+' paj. × '+fmtKg(idxKg)+' kg = '+fmtKg(h.totalKgs)+' kg × $ '+fmt(h.precio||0)+'/kg';
+        if(h.unidad==='vacabuena')totKgs.vacabuena+=parseFloat(h.totalKgs)||0;
+        else if(h.unidad==='inmag')totKgs.inmag+=parseFloat(h.totalKgs)||0;
+        else totKgs.otros+=parseFloat(h.totalKgs)||0;
       } else {
-        honDesc=(h.kgsPajuela||0)+' kgs × $'+(h.precio||0)+'/kg';
+        honDesc=fmtKg(idxKg)+' kg × $ '+fmt(h.precio||0)+'/kg';
       }
+    } else if(h.tipo==='inmag'||h.tipo==='vacabuena'){
+      var uLblStd=h.tipo==='vacabuena'?'Vaca buena':'INMAG';
+      var kgsU=parseFloat(h.kgsPor)||0;
+      var tKgs=parseFloat(h.totalKgs)||0;
+      var cantShow=cantNum!=null?cantNum:0;
+      honDesc=uLblStd+' · '+cantShow+' × '+fmtKg(kgsU)+' kg = '+fmtKg(tKgs)+' kg × $ '+fmt(h.precio||0)+'/kg';
+      if(h.tipo==='vacabuena')totKgs.vacabuena+=tKgs;
+      else totKgs.inmag+=tKgs;
     } else if(h.tipo==='otro'){
-      honDesc='monto fijo';
+      honDesc='Monto fijo';
     } else {
-      honDesc=h.tipo||'';
+      honDesc=h.tipo||'—';
     }
+    var baseSub=s.baseFacturacion?'<div style="font-size:11px;color:#666;margin-top:2px">Base: por '+(s.baseFacturacion==='prenez'?'preñez':'transferencia')+'</div>':'';
     var srvTipoLbl=s.tipoLabel||(s.tipo&&TIPOS[s.tipo])||'';
     var torosSub=(s.toros&&s.toros.length)?'<div style="font-size:11px;color:#666;margin-top:2px">'+s.toros.map(function(t){return(t.nombre||'Sin nombre')+': '+(t.pajuelas||0)+' paj.';}).join(' · ')+'</div>':'';
-    var srvNombreHtml=s.nombre+((multiTipo&&srvTipoLbl&&srvTipoLbl!==s.nombre)?'<div style="font-size:11px;color:#888">'+srvTipoLbl+'</div>':'')+torosSub;
+    var srvNombreHtml=s.nombre+((multiTipo&&srvTipoLbl&&srvTipoLbl!==s.nombre)?'<div style="font-size:11px;color:#888">'+srvTipoLbl+'</div>':'')+baseSub+torosSub;
     srvRows+='<tr><td>'+srvNombreHtml+'</td><td style="text-align:center">'+cant+'</td>'+
-      '<td style="font-size:11px;color:#888">'+honDesc+'</td>'+
-      '<td style="text-align:right">'+(h.total?'$ '+fmt(h.total):'')+'</td></tr>';
+      '<td style="font-size:11px;color:#555">'+honDesc+'</td>'+
+      '<td style="text-align:right;white-space:nowrap">'+(h.total?'$ '+fmt(h.total):'—')+'</td></tr>';
   });
+  var kgsResumenParts=[];
+  if(totKgs.inmag>0)kgsResumenParts.push('Total Kg INMAG: <strong>'+fmtKg(totKgs.inmag)+' kg</strong>');
+  if(totKgs.vacabuena>0)kgsResumenParts.push('Total Kg Vaca buena: <strong>'+fmtKg(totKgs.vacabuena)+' kg</strong>');
+  if(totKgs.otros>0)kgsResumenParts.push('Total Kg: <strong>'+fmtKg(totKgs.otros)+' kg</strong>');
+  var kgsResumenHtml=kgsResumenParts.length?'<div style="text-align:right;font-size:13px;color:#444;margin-bottom:4px">'+kgsResumenParts.join(' &nbsp;|&nbsp; ')+'</div>':'';
   var win=window.open('','_blank');
   var doc='<!DOCTYPE html><html><head><title>'+ot.num+'</title>';
   doc+='<style>body{font-family:Arial,sans-serif;padding:36px;font-size:13px;color:#222}h1{font-size:20px;margin:0}table{width:100%;border-collapse:collapse;margin:12px 0}th{background:#f0f0f0;padding:7px 10px;text-align:left;font-size:11px;font-weight:700;border-bottom:2px solid #ccc;text-transform:uppercase}td{padding:7px 10px;border-bottom:1px solid #eee}.green{color:#1D9E75;font-weight:700}.gray{color:#888;font-size:12px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;margin:12px 0}.field .l{font-size:10px;font-weight:700;color:#888;text-transform:uppercase}.field .v{font-size:14px}</style></head><body>';
@@ -1908,6 +1937,7 @@ function imprimirOT(id){
   doc+='<div class="field"><div class="l">Tipo</div><div class="v">'+getOtTipoLabel(ot)+'</div></div>';
   doc+='</div>';
   doc+='<table><thead><tr><th>Servicio</th><th style="text-align:center">Cantidad</th><th>Detalle</th><th style="text-align:right">Honorario</th></tr></thead><tbody>'+srvRows+'</tbody></table>';
+  doc+=kgsResumenHtml;
   doc+='<div style="text-align:right;font-size:17px" class="green">Total honorarios: $ '+fmt(ot.totalHon||0)+'</div>';
   var viatsNoFact=(ot.viaticos||[]).filter(function(vt){return!vt.facturado;});
   if(viatsNoFact.length){
