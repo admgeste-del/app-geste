@@ -138,6 +138,20 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
 .badge-a-facturar{background:var(--amber);color:var(--amber-dark)}
 .badge-facturada{background:#E1F5EE;color:#085041}
 .badge-eliminada{background:#FCEBEB;color:#791F1F}
+.badge-ant-pend{background:#FFF3CD;color:#7A4F01;border:1px solid #E8C56B}
+.badge-ant-fact{background:#D1F2EB;color:#0B5345;border:1px solid #76D7C4}
+.badges-stack{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+/* ANTICIPO 25% */
+.anticipo-wrap{margin-top:10px;border:1.5px solid #d4a843;border-radius:var(--radius-lg);padding:12px;background:#FFFDF6}
+.anticipo-wrap.locked{background:#f5f5f3;border-color:var(--border)}
+.anticipo-wrap.locked input,.anticipo-wrap.locked .radio-pills{pointer-events:none;opacity:.72}
+.anticipo-header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.anticipo-title{font-size:12px;font-weight:700;color:var(--amber-dark);text-transform:uppercase;letter-spacing:.04em}
+.anticipo-wrap.locked .anticipo-title{color:var(--text2)}
+.anticipo-warn{margin-top:8px;padding:9px 12px;border-radius:var(--radius);background:var(--red-light);border-left:4px solid var(--red);color:var(--red);font-size:12px;font-weight:600;line-height:1.45;display:none}
+.anticipo-warn.visible{display:block}
+.anticipo-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:10px;flex-wrap:wrap}
+.saldo-resumen{margin-top:8px;padding:8px 10px;border-radius:var(--radius);background:var(--blue-light);color:#0C447C;font-size:12px;line-height:1.4}
 /* TABLA */
 .ot-filters{display:flex;gap:7px;margin-bottom:1rem;flex-wrap:wrap}
 .filter-pill{padding:6px 14px;border-radius:20px;border:1.5px solid var(--border);background:var(--white);color:var(--text2);font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -476,8 +490,8 @@ table.ot-table tr:hover td{background:#fafaf8}
       <div class="cb-row"><input type="checkbox" id="cb-inova" onchange="toggleSrv('inova')"><label class="cb-label" for="cb-inova">inOva y/o Geste</label></div>
       <div class="servicio-campos" id="campos-inova">
         <div class="form-row cols2">
-          <div class="form-group"><label class="lbl">Transferidos</label><input type="number" id="inova-transf" min="0" placeholder="0" inputmode="numeric" oninput="actualizarBase('inova')"></div>
-          <div class="form-group"><label class="lbl">Preñeces confirmadas</label><input type="number" id="inova-prenez" min="0" placeholder="0" inputmode="numeric" oninput="actualizarBase('inova')"></div>
+          <div class="form-group"><label class="lbl">Embriones transferidos</label><input type="number" id="inova-transf" min="0" placeholder="0" inputmode="numeric" oninput="onTransfInput('inova')"></div>
+          <div class="form-group"><label class="lbl">Preñeces confirmadas <span class="opt">(cierre 90 días)</span></label><input type="number" id="inova-prenez" min="0" placeholder="0" inputmode="numeric" oninput="actualizarBase('inova')"></div>
         </div>
         <div class="selector-base">
           <div class="selector-base-lbl">¿Se factura por transferencia o por preñez?</div>
@@ -487,13 +501,32 @@ table.ot-table tr:hover td{background:#fafaf8}
           </div>
           <div class="facturando-info">Facturando sobre: <strong id="info-inova">0 transferencias</strong></div>
         </div>
+        <div id="anticipo-sec-inova" style="display:none">
+          <div class="cb-row" style="margin-top:6px"><input type="checkbox" id="cb-ant-inova" onchange="toggleAnticipo('inova')"><label class="cb-label" for="cb-ant-inova" style="font-size:13px;color:var(--amber-dark)">💳 Facturar anticipo del 25% (manteniendo la OT abierta)</label></div>
+          <div class="anticipo-wrap" id="panel-ant-inova" style="display:none">
+            <div class="anticipo-header">
+              <span class="anticipo-title">💳 Anticipo 25% — Honorarios anticipo</span>
+              <span id="ant-badge-inova"></span>
+            </div>
+            <div class="form-row cols2">
+              <div class="form-group"><label class="lbl">Preñeces estimadas <span class="opt">(transf. / 2,5 · editable)</span></label><input type="number" id="ant-est-inova" min="0" step="1" placeholder="0" inputmode="numeric" oninput="onAntEstInput('inova')"></div>
+              <div class="form-group"><label class="lbl">Preñeces anticipadas <span class="opt">(25% · editable)</span></label><input type="number" id="ant-cant-inova" min="0" step="1" placeholder="0" inputmode="numeric" oninput="onAntCantInput('inova')"></div>
+            </div>
+            <div id="hon-ant-inova"></div>
+            <div class="anticipo-actions" id="ant-actions-inova">
+              <button class="btn btn-sm btn-warning" onclick="enviarAnticipoOT('inova')">📤 Enviar anticipo 25% a facturar</button>
+            </div>
+          </div>
+          <div class="saldo-resumen" id="saldo-resumen-inova" style="display:none"></div>
+          <div class="anticipo-warn" id="ant-warn-inova"></div>
+        </div>
         <div id="hon-inova"></div>
       </div>
       <div class="cb-row"><input type="checkbox" id="cb-emb-terceros" onchange="toggleSrv('emb-terceros')"><label class="cb-label" for="cb-emb-terceros">Embriones de terceros</label></div>
       <div class="servicio-campos" id="campos-emb-terceros">
         <div class="form-row cols2">
-          <div class="form-group"><label class="lbl">Transferidos</label><input type="number" id="emb-terceros-transf" min="0" placeholder="0" inputmode="numeric" oninput="actualizarBase('emb-terceros')"></div>
-          <div class="form-group"><label class="lbl">Preñeces confirmadas</label><input type="number" id="emb-terceros-prenez" min="0" placeholder="0" inputmode="numeric" oninput="actualizarBase('emb-terceros')"></div>
+          <div class="form-group"><label class="lbl">Embriones transferidos</label><input type="number" id="emb-terceros-transf" min="0" placeholder="0" inputmode="numeric" oninput="onTransfInput('emb-terceros')"></div>
+          <div class="form-group"><label class="lbl">Preñeces confirmadas <span class="opt">(cierre 90 días)</span></label><input type="number" id="emb-terceros-prenez" min="0" placeholder="0" inputmode="numeric" oninput="actualizarBase('emb-terceros')"></div>
         </div>
         <div class="selector-base">
           <div class="selector-base-lbl">¿Se factura por transferencia o por preñez?</div>
@@ -502,6 +535,25 @@ table.ot-table tr:hover td{background:#fafaf8}
             <label class="radio-pill" id="rpl-emb-terceros-prenez" onclick="setBase('emb-terceros','prenez')"><input type="radio" name="base-emb-terceros" value="prenez"> Por preñez</label>
           </div>
           <div class="facturando-info">Facturando sobre: <strong id="info-emb-terceros">0 transferencias</strong></div>
+        </div>
+        <div id="anticipo-sec-emb-terceros" style="display:none">
+          <div class="cb-row" style="margin-top:6px"><input type="checkbox" id="cb-ant-emb-terceros" onchange="toggleAnticipo('emb-terceros')"><label class="cb-label" for="cb-ant-emb-terceros" style="font-size:13px;color:var(--amber-dark)">💳 Facturar anticipo del 25% (manteniendo la OT abierta)</label></div>
+          <div class="anticipo-wrap" id="panel-ant-emb-terceros" style="display:none">
+            <div class="anticipo-header">
+              <span class="anticipo-title">💳 Anticipo 25% — Honorarios anticipo</span>
+              <span id="ant-badge-emb-terceros"></span>
+            </div>
+            <div class="form-row cols2">
+              <div class="form-group"><label class="lbl">Preñeces estimadas <span class="opt">(transf. / 2,5 · editable)</span></label><input type="number" id="ant-est-emb-terceros" min="0" step="1" placeholder="0" inputmode="numeric" oninput="onAntEstInput('emb-terceros')"></div>
+              <div class="form-group"><label class="lbl">Preñeces anticipadas <span class="opt">(25% · editable)</span></label><input type="number" id="ant-cant-emb-terceros" min="0" step="1" placeholder="0" inputmode="numeric" oninput="onAntCantInput('emb-terceros')"></div>
+            </div>
+            <div id="hon-ant-emb-terceros"></div>
+            <div class="anticipo-actions" id="ant-actions-emb-terceros">
+              <button class="btn btn-sm btn-warning" onclick="enviarAnticipoOT('emb-terceros')">📤 Enviar anticipo 25% a facturar</button>
+            </div>
+          </div>
+          <div class="saldo-resumen" id="saldo-resumen-emb-terceros" style="display:none"></div>
+          <div class="anticipo-warn" id="ant-warn-emb-terceros"></div>
         </div>
         <div id="hon-emb-terceros"></div>
       </div>
@@ -606,6 +658,7 @@ table.ot-table tr:hover td{background:#fafaf8}
       <button class="filter-pill active" onclick="filtrar('todas',this)">Todas</button>
       <button class="filter-pill" onclick="filtrar('borrador',this)">Borrador</button>
       <button class="filter-pill" onclick="filtrar('abierta',this)">Abiertas</button>
+      <button class="filter-pill" onclick="filtrar('anticipo-a-facturar',this)">Anticipo a facturar</button>
       <button class="filter-pill" onclick="filtrar('a-facturar',this)">A Facturar</button>
       <button class="filter-pill" onclick="filtrar('facturada',this)">Facturadas</button>
       <button class="filter-pill" onclick="filtrar('eliminada',this)">Eliminadas</button>
@@ -705,6 +758,14 @@ let selectedTipos = [];
 let toroCount = 0;
 let viaticoCnt = 0;
 let fotosData = []; // base64 array
+const ANTICIPO_SRVS = ['inova','emb-terceros'];
+function newAnticipoState(){
+  return {
+    inova:{estado:'ninguno',fechaEnvio:null,fechaFacturado:null,estManual:false,cantManual:false},
+    'emb-terceros':{estado:'ninguno',fechaEnvio:null,fechaFacturado:null,estManual:false,cantManual:false}
+  };
+}
+let anticipoState = newAnticipoState();
 
 const TIPOS = {
   diag:'Diagnóstico de preñez', semen:'Semen', iatf:'IATF', toros:'Toros',
@@ -904,14 +965,28 @@ function toggleSrv(id){
 // ===== HONORARIOS =====
 var HON_STD=['tacto','sangrado-d','tbc-d','analisis','espermograma','colecta-s',
   'tacto-pre','retiro','inseminacion','revision','sangrado-t','raspaje','tbc-t',
-  'vacas-cong','vacas-fresco','inova','emb-terceros','receptoras','ecografia'];
+  'vacas-cong','vacas-fresco','inova','emb-terceros','ant-inova','ant-emb-terceros','receptoras','ecografia'];
+
+function isAnticipoHonId(id){return id==='ant-inova'||id==='ant-emb-terceros';}
+function isAnticipoSrv(id){return ANTICIPO_SRVS.indexOf(id)>=0;}
+function isAnticipoActivo(id){
+  if(!isAnticipoSrv(id))return false;
+  var radio=document.querySelector('input[name="base-'+id+'"]:checked');
+  var base=radio?radio.value:'transf';
+  var cbAnt=document.getElementById('cb-ant-'+id);
+  return base==='prenez'&&cbAnt&&cbAnt.checked;
+}
 
 function buildHonHTML(id){
   var cfg=loadCfg();
   var inmag=cfg.inmag||0;
   var vb=cfg.vacabuena||0;
+  var esAnt=isAnticipoHonId(id);
+  var secLbl=esAnt?'Honorarios anticipo':'Honorarios';
+  var kgLbl=esAnt?'Kgs/preñez (anticipo)':(id==='vacas-cong'?'Kgs/embrión cotizados':'Kgs/animal cotizados');
+  var totLbl=esAnt?'Total anticipo':'Total honorario';
   return '<div class="hon-box">'+
-    '<div class="hon-section-lbl">Honorarios</div>'+
+    '<div class="hon-section-lbl" id="hon-sec-lbl-'+id+'">'+secLbl+'</div>'+
     '<div class="hon-unit-lbl">Unidad de facturación:</div>'+
     '<div class="radio-pills">'+
     '<label class="radio-pill" id="rpl-inmag-'+id+'" onclick="selHonTipo(\''+id+'\',\'inmag\')"><input type="radio" name="htp-'+id+'" value="inmag"> Kg INMAG</label>'+
@@ -920,15 +995,15 @@ function buildHonHTML(id){
     '</div>'+
     '<div id="hon-kgs-panel-'+id+'" style="display:none">'+
     '<div class="hon-calc-grid">'+
-    '<div class="form-group"><label class="lbl" id="lbl-kgspor-'+id+'">'+(id==='vacas-cong'?'Kgs/embrión cotizados':'Kgs/animal cotizados')+'</label><input type="number" id="hon-kgspor-'+id+'" min="0" step="0.01" placeholder="0.00" inputmode="decimal" oninput="calcHon(\''+id+'\')"></div>'+
+    '<div class="form-group"><label class="lbl" id="lbl-kgspor-'+id+'">'+kgLbl+'</label><input type="number" id="hon-kgspor-'+id+'" min="0" step="0.01" placeholder="0.00" inputmode="decimal" oninput="calcHon(\''+id+'\')"></div>'+
     '<div class="form-group"><label class="lbl">Total kgs</label><input type="number" id="hon-totalkgs-'+id+'" readonly placeholder="0.00"></div>'+
     '<div class="form-group"><label class="lbl">Precio $/kg <span id="lbl-pref-'+id+'" class="opt">(ref: $'+inmag.toLocaleString('es-AR')+')</span></label><input type="number" id="hon-precio-'+id+'" min="0" step="0.01" placeholder="0.00" inputmode="decimal" oninput="calcHon(\''+id+'\')"></div>'+
-    '<div class="form-group"><div class="hon-result-lbl">Total honorario</div><div class="hon-result" id="hon-total-'+id+'">$ 0,00</div></div>'+
+    '<div class="form-group"><div class="hon-result-lbl" id="hon-res-lbl-'+id+'">'+totLbl+'</div><div class="hon-result" id="hon-total-'+id+'">$ 0,00</div></div>'+
     '</div></div>'+
     '<div id="hon-otro-panel-'+id+'" style="display:none">'+
     '<div class="form-row cols2">'+
     '<div class="form-group"><label class="lbl">Importe ($)</label><input type="number" id="hon-otro-'+id+'" min="0" step="0.01" placeholder="0.00" inputmode="decimal" oninput="calcHon(\''+id+'\')"></div>'+
-    '<div class="form-group"><div class="hon-result-lbl">Total honorario</div><div class="hon-result" id="hon-otro-total-'+id+'">$ 0,00</div></div>'+
+    '<div class="form-group"><div class="hon-result-lbl">'+totLbl+'</div><div class="hon-result" id="hon-otro-total-'+id+'">$ 0,00</div></div>'+
     '</div></div>'+
     '</div>';
 }
@@ -955,19 +1030,28 @@ function selHonTipo(id,tipo){
     var rv=tipo==='inmag'?(cfg.inmag||0):(cfg.vacabuena||0);
     if(pi)pi.value=rv;
     if(pf)pf.textContent='(ref: $'+rv.toLocaleString('es-AR')+')';
-    var unidadLabel=id==='vacas-cong'?'Kgs/embrión cotizados':'Kgs/animal cotizados';
+    var unidadLabel=isAnticipoHonId(id)?'Kgs/preñez (anticipo)':(id==='vacas-cong'?'Kgs/embrión cotizados':(isAnticipoSrv(id)&&isAnticipoActivo(id)?'Kgs/preñez al cierre':'Kgs/animal cotizados'));
     if(kl)kl.textContent=tipo==='inmag'?(unidadLabel+' (INMAG)'):(unidadLabel+' (Vaca buena)');
   }
   calcHon(id);
 }
 
 function getCant(id){
+  if(isAnticipoHonId(id)){
+    var baseId=id.replace('ant-','');
+    return parseFloat((document.getElementById('ant-cant-'+baseId)||{}).value)||0;
+  }
   var conBase=['vacas-fresco','inova','emb-terceros'];
   if(conBase.indexOf(id)>=0){
     var radio=document.querySelector('input[name="base-'+id+'"]:checked');
     var base=radio?radio.value:'transf';
     var mapT={'vacas-fresco':'vacas-fresco-emb','inova':'inova-transf','emb-terceros':'emb-terceros-transf'};
     var mapP={'vacas-fresco':'vacas-fresco-prenez','inova':'inova-prenez','emb-terceros':'emb-terceros-prenez'};
+    if(base==='prenez'&&isAnticipoActivo(id)){
+      var conf=parseFloat((document.getElementById(mapP[id])||{}).value)||0;
+      var antic=parseFloat((document.getElementById('ant-cant-'+id)||{}).value)||0;
+      return Math.max(0,conf-antic);
+    }
     var fid=base==='prenez'?mapP[id]:mapT[id];
     return parseFloat((document.getElementById(fid)||{}).value)||0;
   }
@@ -1003,6 +1087,10 @@ function calcHon(id){
 }
 
 function setBase(id,base){
+  if(isAnticipoSrv(id)&&anticipoState[id]&&anticipoState[id].estado!=='ninguno'&&base!=='prenez'){
+    toast('Esta OT ya tiene un anticipo por preñez enviado');
+    return;
+  }
   ['transf','prenez'].forEach(function(b){
     var el=document.getElementById('rpl-'+id+'-'+b);
     if(el)el.classList.toggle('sel',b===base);
@@ -1011,14 +1099,152 @@ function setBase(id,base){
   });
   actualizarBase(id);
 }
+function onTransfInput(id){
+  if(isAnticipoSrv(id)&&anticipoState[id]&&anticipoState[id].estado==='ninguno'){
+    var transf=n(id+'-transf');
+    if(!anticipoState[id].estManual){
+      var est=transf>0?Math.ceil(transf/2.5):0;
+      var estEl=document.getElementById('ant-est-'+id);
+      if(estEl)estEl.value=est||'';
+    }
+    if(!anticipoState[id].cantManual){
+      var estVal=n('ant-est-'+id);
+      var ant=estVal>0?Math.ceil(estVal*0.25):0;
+      var antEl=document.getElementById('ant-cant-'+id);
+      if(antEl)antEl.value=ant||'';
+    }
+  }
+  actualizarBase(id);
+  if(isAnticipoSrv(id))calcHon('ant-'+id);
+}
+function onAntEstInput(id){
+  if(!anticipoState[id]||anticipoState[id].estado!=='ninguno')return;
+  anticipoState[id].estManual=true;
+  if(!anticipoState[id].cantManual){
+    var estVal=n('ant-est-'+id);
+    var ant=estVal>0?Math.ceil(estVal*0.25):0;
+    var antEl=document.getElementById('ant-cant-'+id);
+    if(antEl)antEl.value=ant||'';
+  }
+  actualizarBase(id);
+  calcHon('ant-'+id);
+}
+function onAntCantInput(id){
+  if(!anticipoState[id]||anticipoState[id].estado!=='ninguno')return;
+  anticipoState[id].cantManual=true;
+  actualizarBase(id);
+  calcHon('ant-'+id);
+}
+function toggleAnticipo(id){
+  var cbEl=document.getElementById('cb-ant-'+id);
+  var st=anticipoState[id];
+  if(st&&st.estado!=='ninguno'&&cbEl&&!cbEl.checked){
+    cbEl.checked=true;
+    toast('El anticipo ya fue enviado y no puede desactivarse');
+    return;
+  }
+  var panel=document.getElementById('panel-ant-'+id);
+  if(panel)panel.style.display=(cbEl&&cbEl.checked)?'block':'none';
+  if(cbEl&&cbEl.checked&&st&&st.estado==='ninguno'){
+    var estEl=document.getElementById('ant-est-'+id);
+    var antEl=document.getElementById('ant-cant-'+id);
+    var transf=n(id+'-transf');
+    if(estEl&&!estEl.value&&transf>0){
+      var est=Math.ceil(transf/2.5);
+      estEl.value=est;
+      if(antEl&&!antEl.value)antEl.value=Math.ceil(est*0.25);
+    }
+  }
+  renderAnticipoLockUI(id);
+  actualizarBase(id);
+  calcHon('ant-'+id);
+}
+function renderAnticipoLockUI(id){
+  var st=anticipoState[id]||{estado:'ninguno'};
+  var locked=st.estado==='a-facturar'||st.estado==='facturado';
+  var panel=document.getElementById('panel-ant-'+id);
+  if(panel)panel.classList.toggle('locked',locked);
+  var badge=document.getElementById('ant-badge-'+id);
+  if(badge){
+    if(st.estado==='a-facturar')badge.innerHTML='<span class="badge badge-ant-pend">📤 Anticipo a facturar</span>';
+    else if(st.estado==='facturado')badge.innerHTML='<span class="badge badge-ant-fact">✓ 25% Facturado</span>';
+    else badge.innerHTML='';
+  }
+  var actions=document.getElementById('ant-actions-'+id);
+  if(actions)actions.style.display=locked?'none':'flex';
+  var cbEl=document.getElementById('cb-ant-'+id);
+  if(cbEl)cbEl.disabled=locked;
+}
+function enviarAnticipoOT(id){
+  var estab=v('f-estab').trim();
+  var dueno=v('f-dueno').trim();
+  if(!estab&&!dueno){toast('Completá al menos Establecimiento o Dueño/Razón Social');return;}
+  var vet1=v('f-vet'), vet2=v('f-vet2');
+  if(vet1&&vet2&&vet1===vet2){toast('El veterinario adjunto no puede ser igual al responsable');return;}
+  var antCant=n('ant-cant-'+id);
+  if(antCant<=0){toast('Ingresá las preñeces anticipadas (mayor a 0)');return;}
+  var honAnt=leerHon('ant-'+id);
+  if(!honAnt.tipo||honAnt.total<=0){toast('Completá los honorarios del anticipo antes de enviar');return;}
+  abrirModal('¿Enviar anticipo 25% a facturar?',
+    'Se enviará a facturación el anticipo de '+antCant+' preñeces por $ '+fmt(honAnt.total)+'. Los datos del anticipo quedarán congelados y la OT seguirá en estado Abierta hasta la confirmación a los 90 días.',
+    function(){
+      anticipoState[id].estado='a-facturar';
+      anticipoState[id].fechaEnvio=new Date().toISOString();
+      renderAnticipoLockUI(id);
+      cerrarModal();
+      guardarOT('abierta',{desdeAnticipo:true});
+    });
+}
 function actualizarBase(id){
   var radio=document.querySelector('input[name="base-'+id+'"]:checked');
   var base=radio?radio.value:'transf';
   var mapT={'vacas-fresco':'vacas-fresco-emb','inova':'inova-transf','emb-terceros':'emb-terceros-transf'};
   var mapP={'vacas-fresco':'vacas-fresco-prenez','inova':'inova-prenez','emb-terceros':'emb-terceros-prenez'};
+  var infoEl=document.getElementById('info-'+id);
+  if(isAnticipoSrv(id)){
+    var secAnt=document.getElementById('anticipo-sec-'+id);
+    if(secAnt)secAnt.style.display=(base==='prenez')?'block':'none';
+    var activo=isAnticipoActivo(id);
+    var honSecLbl=document.getElementById('hon-sec-lbl-'+id);
+    if(honSecLbl)honSecLbl.textContent=activo?'Honorarios restantes (cierre)':'Honorarios';
+    var honResLbl=document.getElementById('hon-res-lbl-'+id);
+    if(honResLbl)honResLbl.textContent=activo?'Total restante':'Total honorario';
+    var kl=document.getElementById('lbl-kgspor-'+id);
+    var htpR=document.querySelector('input[name="htp-'+id+'"]:checked');
+    if(kl&&htpR&&htpR.value!=='otro'){
+      var uLbl=activo?'Kgs/preñez al cierre':'Kgs/animal cotizados';
+      kl.textContent=htpR.value==='inmag'?(uLbl+' (INMAG)'):(uLbl+' (Vaca buena)');
+    }
+    var resumenEl=document.getElementById('saldo-resumen-'+id);
+    var warnEl=document.getElementById('ant-warn-'+id);
+    if(activo){
+      var confRaw=(document.getElementById(mapP[id])||{}).value||'';
+      var conf=parseFloat(confRaw)||0;
+      var antic=parseFloat((document.getElementById('ant-cant-'+id)||{}).value)||0;
+      var rest=Math.max(0,conf-antic);
+      if(infoEl)infoEl.textContent=rest+' preñeces restantes ('+conf+' confirmadas − '+antic+' anticipadas)';
+      if(resumenEl){
+        resumenEl.style.display='block';
+        resumenEl.innerHTML='<strong>Cálculo al cierre:</strong> '+conf+' preñeces confirmadas − '+antic+' anticipadas = <strong>'+rest+' preñeces restantes</strong>';
+      }
+      if(warnEl){
+        if(confRaw!==''&&conf<antic){
+          warnEl.textContent='⚠️ Las preñeces confirmadas ('+conf+') son menores a las anticipadas ('+antic+'). El saldo restante queda en $ 0,00 — revisar ajuste con administración.';
+          warnEl.classList.add('visible');
+        } else {
+          warnEl.textContent='';
+          warnEl.classList.remove('visible');
+        }
+      }
+      calcHon(id);
+      return;
+    } else {
+      if(resumenEl)resumenEl.style.display='none';
+      if(warnEl){warnEl.textContent='';warnEl.classList.remove('visible');}
+    }
+  }
   var fid=base==='prenez'?mapP[id]:mapT[id];
   var cant=parseFloat((document.getElementById(fid)||{}).value)||0;
-  var infoEl=document.getElementById('info-'+id);
   if(infoEl)infoEl.textContent=cant+' '+(base==='prenez'?'preñeces':'transferencias');
   calcHon(id);
 }
@@ -1160,7 +1386,9 @@ function facturarViatico(idx){
       var el=document.getElementById('viatico-'+idx);
       if(el){
         el.classList.add('facturado');
-        el.innerHTML='<div class="viatico-facturado-badge">📤 Viático facturado</div>'+el.innerHTML;
+        if(!el.querySelector('.viatico-facturado-badge')){
+          el.insertAdjacentHTML('afterbegin','<div class="viatico-facturado-badge">📤 Viático facturado</div>');
+        }
         el.querySelectorAll('button').forEach(function(b){b.remove();});
       }
       cerrarModal();
@@ -1300,6 +1528,42 @@ function cb(id){var el=document.getElementById('cb-'+id);return el&&el.checked;}
 function fmt(x){return x.toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2});}
 function fmtF(f){if(!f)return'—';if(f.indexOf('/')>=0)return f;var p=f.split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:f;}
 function badgeHtml(e){var s=ESTADOS[e]||ESTADOS.borrador;return'<span class="badge '+s.cls+'">'+s.label+'</span>';}
+function getOtAnticipoEstado(ot){
+  if(!ot)return'ninguno';
+  var srvs=ot.servicios||[];
+  var tienePend=false, tieneFact=false;
+  srvs.forEach(function(s){
+    if(s.anticipo){
+      if(s.anticipo.estado==='a-facturar')tienePend=true;
+      else if(s.anticipo.estado==='facturado')tieneFact=true;
+    }
+  });
+  if(tienePend)return'a-facturar';
+  if(tieneFact)return'facturado';
+  return ot.anticipoEstado||'ninguno';
+}
+function anticipoBadgeHtml(antEstado){
+  if(antEstado==='a-facturar')return'<span class="badge badge-ant-pend">📤 Anticipo a facturar</span>';
+  if(antEstado==='facturado')return'<span class="badge badge-ant-fact">✓ 25% Facturado</span>';
+  return'';
+}
+function badgesEstadoOtHtml(ot){
+  var main=badgeHtml(ot.estado);
+  var ant=anticipoBadgeHtml(getOtAnticipoEstado(ot));
+  return ant?'<div class="badges-stack">'+main+ant+'</div>':main;
+}
+function leerAnticipoSrv(id){
+  if(!isAnticipoActivo(id))return null;
+  var st=anticipoState[id]||{estado:'ninguno',fechaEnvio:null,fechaFacturado:null};
+  return {
+    estado:st.estado||'ninguno',
+    prenecesEstimadas:n('ant-est-'+id),
+    prenecesAnticipadas:n('ant-cant-'+id),
+    honorario:leerHon('ant-'+id),
+    fechaEnvio:st.fechaEnvio||null,
+    fechaFacturado:st.fechaFacturado||null
+  };
+}
 
 const SRV_MAP = {
   'diag': {'Tacto/Ecografía': 'tacto', 'Sangrado': 'sangrado-d', 'TBC': 'tbc-d'},
@@ -1323,7 +1587,8 @@ function getOtTipoLabel(ot){
 }
 
 // ===== GUARDAR OT =====
-function guardarOT(estadoDestino){
+function guardarOT(estadoDestino,opts){
+  opts=opts||{};
   // Validaciones
   var estab=v('f-estab').trim();
   var dueno=v('f-dueno').trim();
@@ -1336,6 +1601,15 @@ function guardarOT(estadoDestino){
     var otExistente=loadOTs().find(function(o){return o.id===editingId;});
     if(otExistente&&(otExistente.estado==='facturada'||otExistente.estado==='eliminada')){
       toast('Esta OT no es editable');resetForm();showPage('lista');return;
+    }
+  }
+  if(estadoDestino==='a-facturar'){
+    for(var ai=0;ai<ANTICIPO_SRVS.length;ai++){
+      var aid=ANTICIPO_SRVS[ai];
+      if(hasTipo('transferencias')&&cb(aid)&&isAnticipoActivo(aid)&&anticipoState[aid]&&anticipoState[aid].estado==='ninguno'){
+        toast('Enviá primero el anticipo 25% o destildá el anticipo para cerrar la OT completa');
+        return;
+      }
     }
   }
 
@@ -1395,18 +1669,29 @@ function guardarOT(estadoDestino){
     if(t==='transferencias'){
       if(cb('inova')){
         var bi=(document.querySelector('input[name="base-inova"]:checked')||{value:'transf'}).value;
-        servicios.push({id:'inova',tipo:t,tipoLabel:tl,nombre:'inOva/Geste',transferidos:n('inova-transf'),preneces:n('inova-prenez'),baseFacturacion:bi,cantFacturada:getCant('inova'),honorario:leerHon('inova')});
+        var srvInova={id:'inova',tipo:t,tipoLabel:tl,nombre:'inOva/Geste',transferidos:n('inova-transf'),preneces:n('inova-prenez'),baseFacturacion:bi,cantFacturada:getCant('inova'),honorario:leerHon('inova')};
+        var antInova=leerAnticipoSrv('inova');
+        if(antInova)srvInova.anticipo=antInova;
+        servicios.push(srvInova);
       }
       if(cb('emb-terceros')){
         var be=(document.querySelector('input[name="base-emb-terceros"]:checked')||{value:'transf'}).value;
-        servicios.push({id:'emb-terceros',tipo:t,tipoLabel:tl,nombre:'Embriones de terceros',transferidos:n('emb-terceros-transf'),preneces:n('emb-terceros-prenez'),baseFacturacion:be,cantFacturada:getCant('emb-terceros'),honorario:leerHon('emb-terceros')});
+        var srvEmb={id:'emb-terceros',tipo:t,tipoLabel:tl,nombre:'Embriones de terceros',transferidos:n('emb-terceros-transf'),preneces:n('emb-terceros-prenez'),baseFacturacion:be,cantFacturada:getCant('emb-terceros'),honorario:leerHon('emb-terceros')};
+        var antEmb=leerAnticipoSrv('emb-terceros');
+        if(antEmb)srvEmb.anticipo=antEmb;
+        servicios.push(srvEmb);
       }
     }
     if(t==='receptoras')servicios.push({id:'receptoras',tipo:t,tipoLabel:tl,nombre:'Revisación receptoras',cantidad:n('receptoras-cant'),honorario:leerHon('receptoras')});
     if(t==='ecografia')servicios.push({id:'ecografia',tipo:t,tipoLabel:tl,nombre:'Ecografía de carcasa',cantidad:n('ecografia-cant'),honorario:leerHon('ecografia')});
   });
 
-  var totalHon=servicios.reduce(function(s,srv){return s+(srv.honorario?srv.honorario.total:0);},0);
+  var totalHonAnticipo=servicios.reduce(function(s,srv){
+    return s+((srv.anticipo&&srv.anticipo.estado!=='ninguno'&&srv.anticipo.honorario)?(srv.anticipo.honorario.total||0):0);
+  },0);
+  var totalHonRestante=servicios.reduce(function(s,srv){return s+(srv.honorario?srv.honorario.total:0);},0);
+  var totalHon=totalHonAnticipo+totalHonRestante;
+  var anticipoEstado=getOtAnticipoEstado({servicios:servicios});
   var viatsList=leerViaticos();
   var totalViats=viatsList.filter(function(vt){return!vt.facturado;}).reduce(function(s,vt){return s+vt.total;},0);
 
@@ -1420,8 +1705,8 @@ function guardarOT(estadoDestino){
     num:exist?exist.num:nextNum(),
     establecimiento:estab,dueno:dueno,cuit:cuit,contacto:v('f-contacto'),
     fecha:v('f-fecha'),veterinario:vet1,veterinario2:vet2,
-    estado:estadoDestino,tipo:tiposGuardados[0],tipos:tiposGuardados,tipoLabel:tipoLabelCombinado,
-    servicios,totalHon,viaticos:viatsList,totalViats,
+    estado:estadoDestino,anticipoEstado:anticipoEstado,tipo:tiposGuardados[0],tipos:tiposGuardados,tipoLabel:tipoLabelCombinado,
+    servicios,totalHon,totalHonAnticipo,totalHonRestante,viaticos:viatsList,totalViats,
     fotos:fotosData.slice(),
     estadisticas:{vpg:n('est-vpg'),vpc:n('est-vpc'),vv:n('est-vv'),vd:n('est-vd'),cut:n('est-cut'),
       semenNota:v('est-semen-nota'),gnrh:n('iatf-gnrh'),semenUtil:v('iatf-semen'),
@@ -1441,7 +1726,7 @@ function guardarOT(estadoDestino){
 
   var op = editingId ? db.collection('ordenes').doc(ot.id).update(ot) : db.collection('ordenes').doc(ot.id).set(ot);
   op.then(function() {
-    toast('Orden '+ot.num+(estadoDestino==='a-facturar'?' enviada a facturar':' guardada')+' ✓');
+    toast(opts.desdeAnticipo?('Anticipo 25% de '+ot.num+' enviado a facturar (OT abierta) ✓'):('Orden '+ot.num+(estadoDestino==='a-facturar'?' enviada a facturar':' guardada')+' ✓'));
     resetForm();updateBadge();showPage('lista');
   }).catch(function(e) {
     console.error(e);
@@ -1451,13 +1736,13 @@ function guardarOT(estadoDestino){
 
 // ===== RESET =====
 function resetForm(){
-  editingId=null;selectedTipos=[];toroCount=0;viaticoCnt=0;fotosData=[];
+  editingId=null;selectedTipos=[];toroCount=0;viaticoCnt=0;fotosData=[];anticipoState=newAnticipoState();
   document.querySelectorAll('.tipo-btn').forEach(function(b){b.classList.remove('selected');});
   document.querySelectorAll('.servicios-container').forEach(function(c){c.classList.remove('visible');});
   document.querySelectorAll('input:not([readonly]),textarea').forEach(function(el){
     if(el.type==='date')el.value=new Date().toISOString().slice(0,10);
     else if(el.type==='radio')el.checked=el.defaultChecked;
-    else if(el.type==='checkbox')el.checked=false;
+    else if(el.type==='checkbox'){el.checked=false;el.disabled=false;}
     else el.value='';
   });
   document.querySelectorAll('select').forEach(function(el){el.selectedIndex=0;});
@@ -1473,6 +1758,13 @@ function resetForm(){
   ['vacas-fresco','inova','emb-terceros'].forEach(function(id){
     var el=document.getElementById('rpl-'+id+'-transf');if(el)el.classList.add('sel');
     var info=document.getElementById('info-'+id);if(info)info.textContent='0 transferencias';
+  });
+  ANTICIPO_SRVS.forEach(function(id){
+    var sec=document.getElementById('anticipo-sec-'+id);if(sec)sec.style.display='none';
+    var pan=document.getElementById('panel-ant-'+id);if(pan){pan.style.display='none';pan.classList.remove('locked');}
+    var res=document.getElementById('saldo-resumen-'+id);if(res)res.style.display='none';
+    var wrn=document.getElementById('ant-warn-'+id);if(wrn){wrn.textContent='';wrn.classList.remove('visible');}
+    renderAnticipoLockUI(id);
   });
   document.getElementById('panel-colecta-kgs').style.display='block';
   document.getElementById('panel-colecta-paj').style.display='none';
@@ -1516,7 +1808,11 @@ function getFilteredOTs(){
   var filtroVet=(document.getElementById('filtro-vet')||{}).value||'';
   var filtroEstab=normTxt((document.getElementById('filtro-estab')||{}).value||'');
   var ots=loadOTs();
-  if(currentFilter!=='todas')ots=ots.filter(function(o){return o.estado===currentFilter;});
+  if(currentFilter==='anticipo-a-facturar'){
+    ots=ots.filter(function(o){return o.estado!=='eliminada'&&getOtAnticipoEstado(o)==='a-facturar';});
+  } else if(currentFilter!=='todas'){
+    ots=ots.filter(function(o){return o.estado===currentFilter;});
+  }
   if(filtroVet)ots=ots.filter(function(o){return o.veterinario===filtroVet||o.veterinario2===filtroVet;});
   if(filtroEstab)ots=ots.filter(function(o){
     return normTxt(o.establecimiento).indexOf(filtroEstab)>=0||normTxt(o.dueno).indexOf(filtroEstab)>=0;
@@ -1548,7 +1844,7 @@ function renderLista(){
       '<td>'+(ot.fecha?fmtF(ot.fecha):'—')+'</td>'+
       '<td style="font-size:11px">'+getOtTipoLabel(ot)+'</td>'+
       '<td style="font-size:12px">'+vetCell+'</td>'+
-      '<td>'+badgeHtml(ot.estado)+'</td>'+
+      '<td>'+badgesEstadoOtHtml(ot)+'</td>'+
       '<td style="white-space:nowrap">'+
         '<button class="link-btn" onclick="verDetalle(\''+ot.id+'\')">Ver</button>'+
         (!elim&&editable?'<button class="link-btn" onclick="editarOT(\''+ot.id+'\')" style="margin-left:8px">Editar</button>':'')+
@@ -1589,11 +1885,33 @@ function verDetalle(id){
     var torosHtml=(s.toros&&s.toros.length)?s.toros.map(function(t){
       return'<div class="srv-item-row" style="padding-left:8px;color:var(--text3)"><span>🐂 '+(t.nombre||'Sin nombre')+'</span><span>'+(t.pajuelas||0)+' paj.</span></div>';
     }).join(''):'';
+    var ant=s.anticipo;
+    var tieneAnt=ant&&(ant.estado==='a-facturar'||ant.estado==='facturado'||(ant.honorario&&ant.honorario.total>0));
+    var antBlockHtml='';
+    if(tieneAnt){
+      var ha=ant.honorario||{};
+      var antHonDesc=ha.tipo==='otro'?'monto fijo':(ha.tipo?(ha.tipo+' · '+(ha.kgsPor||0)+' kg/pr × '+(ant.prenecesAnticipadas||0)+' = '+(ha.totalKgs||0)+' kgs × $'+(ha.precio||0)+'/kg'):'');
+      var confN=parseFloat(s.preneces)||0;
+      var antN=parseFloat(ant.prenecesAnticipadas)||0;
+      var restN=Math.max(0,confN-antN);
+      var warnMenor=(s.preneces!=null&&s.preneces>0&&confN<antN)||((ot.estado==='a-facturar'||ot.estado==='facturada')&&confN<antN);
+      antBlockHtml=
+        '<div style="margin:6px 0;padding:8px 10px;background:#FFFDF6;border:1px solid #e6d39c;border-radius:6px">'+
+          '<div class="srv-item-row" style="font-weight:700;color:var(--amber-dark)"><span>💳 Anticipo 25%</span><span>'+anticipoBadgeHtml(ant.estado)+'</span></div>'+
+          '<div class="srv-item-row"><span>Embriones transferidos</span><span>'+(s.transferidos||0)+'</span></div>'+
+          '<div class="srv-item-row"><span>Preñeces estimadas / anticipadas</span><span>'+(ant.prenecesEstimadas||0)+' est. · <strong>'+antN+' anticipadas</strong></span></div>'+
+          '<div class="srv-item-row" style="font-weight:700"><span>Honorario anticipo '+(antHonDesc?'('+antHonDesc+')':'')+'</span><span style="color:var(--amber-dark)">$ '+fmt(ha.total||0)+'</span></div>'+
+        '</div>'+
+        '<div class="srv-item-row"><span>Preñeces confirmadas</span><span>'+confN+'</span></div>'+
+        '<div class="srv-item-row"><span>Preñeces restantes (confirmadas − anticipadas)</span><span><strong>'+restN+'</strong></span></div>'+
+        (warnMenor?'<div class="anticipo-warn visible" style="margin:6px 0">⚠️ Preñeces confirmadas ('+confN+') menores a anticipadas ('+antN+'). Saldo restante en $ 0,00 — revisar ajuste.</div>':'');
+    }
     return'<div class="srv-item"><div class="srv-item-nombre">'+s.nombre+tipoTag+'</div>'+
-      (cant>0?'<div class="srv-item-row"><span>'+(s.toros&&s.toros.length?'Total pajuelas':'Cantidad')+'</span><span>'+cant+'</span></div>':'')+
+      (!tieneAnt&&cant>0?'<div class="srv-item-row"><span>'+(s.toros&&s.toros.length?'Total pajuelas':'Cantidad')+'</span><span>'+cant+'</span></div>':'')+
       torosHtml+
-      (s.baseFacturacion?'<div class="srv-item-row"><span>Base</span><span>Por '+(s.baseFacturacion==='prenez'?'preñez ('+s.cantFacturada+')':'transferencia ('+s.cantFacturada+')')+'</span></div>':'')+
-      (h.total>0?'<div class="srv-item-row" style="font-weight:700;margin-top:4px"><span>Honorario '+(honDesc?'('+honDesc+')':'')+'</span><span style="color:var(--green)">$ '+fmt(h.total)+'</span></div>':'')+
+      (!tieneAnt&&s.baseFacturacion?'<div class="srv-item-row"><span>Base</span><span>Por '+(s.baseFacturacion==='prenez'?'preñez ('+s.cantFacturada+')':'transferencia ('+s.cantFacturada+')')+'</span></div>':'')+
+      antBlockHtml+
+      ((h.total>0||tieneAnt)?'<div class="srv-item-row" style="font-weight:700;margin-top:4px"><span>'+(tieneAnt?'Honorario restante ':'Honorario ')+(honDesc?'('+honDesc+')':'')+'</span><span style="color:var(--green)">$ '+fmt(h.total||0)+'</span></div>':'')+
     '</div>';
   }).join('')||'<div style="color:var(--text3);font-size:13px">Sin servicios</div>';
 
@@ -1635,14 +1953,28 @@ function verDetalle(id){
   var flowBtns=(flows[ot.estado]||[]).map(function(f){
     return'<button class="btn btn-secondary btn-sm" onclick="cambiarEstado(\''+ot.id+'\',\''+f.e+'\')">'+f.l+'</button>';
   }).join('');
+  var antEstadoOt=getOtAnticipoEstado(ot);
+  var antFactBtn=(!elim&&antEstadoOt==='a-facturar')?
+    '<button class="btn btn-primary btn-sm" onclick="marcarAnticipoFacturado(\''+ot.id+'\')">✓ Marcar anticipo 25% como facturado</button>':'';
   var elimBtn=(!elim&&ot.estado!=='facturada')?
     '<button class="btn btn-danger btn-sm" onclick="confirmarEliminar(\''+ot.id+'\')">🗑 Marcar eliminada</button>':'';
+
+  var totAntOt=(ot.servicios||[]).reduce(function(acc,s){return acc+((s.anticipo&&s.anticipo.estado!=='ninguno'&&s.anticipo.honorario)?(s.anticipo.honorario.total||0):0);},0);
+  var totRestOt=(ot.servicios||[]).reduce(function(acc,s){return acc+(s.honorario?(s.honorario.total||0):0);},0);
+  var totAcumOt=totAntOt+totRestOt;
+  var totalHonBoxHtml=totAntOt>0
+    ?'<div class="total-box" style="flex-direction:column;align-items:stretch;gap:6px">'+
+      '<div style="display:flex;justify-content:space-between;font-size:13px;color:var(--amber-dark)"><span>Total anticipo 25% ('+(antEstadoOt==='facturado'?'facturado':'a facturar')+')</span><strong>$ '+fmt(totAntOt)+'</strong></div>'+
+      '<div style="display:flex;justify-content:space-between;font-size:13px;color:var(--blue)"><span>Saldo restante a facturar</span><strong>$ '+fmt(totRestOt)+'</strong></div>'+
+      '<div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid rgba(15,110,86,.2);padding-top:6px"><div class="total-label">Total honorarios acumulado</div><div class="total-val">$ '+fmt(totAcumOt)+'</div></div>'+
+    '</div>'
+    :'<div class="total-box"><div class="total-label">Total honorarios</div><div class="total-val">$ '+fmt(ot.totalHon||0)+'</div></div>';
 
   document.getElementById('detalle-container').innerHTML=
     '<div style="display:flex;align-items:center;gap:10px;margin-bottom:1rem;flex-wrap:wrap">'+
     '<button class="btn btn-secondary btn-sm" onclick="showPage(\'lista\')">← Volver</button>'+
     '<div style="font-size:15px;font-weight:700;flex:1">'+ot.num+' — '+(ot.establecimiento||ot.dueno||'Sin nombre')+'</div>'+
-    badgeHtml(ot.estado)+'</div>'+
+    badgesEstadoOtHtml(ot)+'</div>'+
     '<div class="card"><div class="card-title">📋 Datos generales</div>'+
     '<div class="detail-grid">'+
     '<div class="detail-field"><div class="dl">Establecimiento</div><div class="dv">'+(ot.establecimiento||'—')+'</div></div>'+
@@ -1656,13 +1988,12 @@ function verDetalle(id){
     '<div class="detail-field"><div class="dl">Creada</div><div class="dv">'+new Date(ot.creado).toLocaleDateString('es-AR')+'</div></div>'+
     '</div>'+(ot.obs?'<div style="padding:10px;background:var(--bg);border-radius:var(--radius);font-size:13px;margin-top:8px"><strong>Obs:</strong> '+ot.obs+'</div>':'')+
     '</div>'+
-    '<div class="card"><div class="card-title">🔬 Servicios</div>'+srvHtml+
-    '<div class="total-box"><div class="total-label">Total honorarios</div><div class="total-val">$ '+fmt(ot.totalHon||0)+'</div></div></div>'+
+    '<div class="card"><div class="card-title">🔬 Servicios</div>'+srvHtml+totalHonBoxHtml+'</div>'+
     '<div class="card"><div class="card-title">🚗 Viáticos</div>'+viatsHtml+
     '<div style="margin-top:8px;font-size:13px;font-weight:600;color:var(--green)">Total viáticos no facturados: $ '+fmt(ot.totalViats||0)+'</div></div>'+
     (fotosHtml?'<div class="card"><div class="card-title">📎 Fotos y adjuntos</div>'+fotosHtml+'</div>':'')+
     (!elim?'<div class="card"><div class="card-title">⚙️ Cambiar estado</div>'+
-    '<div class="flow-row">'+(flowBtns||'<span style="font-size:13px;color:var(--text3)">Estado final</span>')+elimBtn+'</div></div>'+
+    '<div class="flow-row">'+antFactBtn+(flowBtns||'<span style="font-size:13px;color:var(--text3)">Estado final</span>')+elimBtn+'</div></div>'+
     '<div style="display:flex;gap:8px;margin-top:1rem;flex-wrap:wrap">'+
     (editable?'<button class="btn btn-secondary" onclick="editarOT(\''+ot.id+'\')">✏️ Editar</button>':'')+
     '<button class="btn btn-secondary" onclick="imprimirOT(\''+ot.id+'\')">🖨 Imprimir</button>'+
@@ -1725,6 +2056,32 @@ function cambiarEstado(id,estado){
     toast('Estado: '+(ESTADOS[estado]?ESTADOS[estado].label:estado)+' ✓');
     verDetalle(id);
   });
+}
+function marcarAnticipoFacturado(id){
+  var ots=loadOTs();var ot=ots.find(function(o){return o.id===id;});
+  if(!ot)return;
+  abrirModal('¿Marcar anticipo 25% como facturado?',
+    'El anticipo de '+ot.num+' quedará tildado como "25% Facturado". La OT seguirá en estado Abierta hasta la confirmación a los 90 días.',
+    function(){
+      var ahora=new Date().toISOString();
+      var srvs=(ot.servicios||[]).map(function(s){
+        if(s.anticipo&&s.anticipo.estado==='a-facturar'){
+          return Object.assign({},s,{anticipo:Object.assign({},s.anticipo,{estado:'facturado',fechaFacturado:ahora})});
+        }
+        return s;
+      });
+      ot.servicios=srvs;
+      ot.anticipoEstado=getOtAnticipoEstado(ot);
+      ot.actualizado=ahora;
+      db.collection('ordenes').doc(id).update({servicios:srvs,anticipoEstado:ot.anticipoEstado,actualizado:ahora}).then(function(){
+        cerrarModal();
+        toast('Anticipo marcado como 25% Facturado ✓');
+        verDetalle(id);
+      }).catch(function(e){
+        console.error(e);
+        toast('Error actualizando anticipo en Firebase');
+      });
+    });
 }
 function confirmarEliminar(id){
   var ot=loadOTs().find(function(o){return o.id===id;});if(!ot)return;
@@ -1816,8 +2173,36 @@ function editarOT(id){
       if(s.baseFacturacion) setBase(idSrv, s.baseFacturacion);
     } else if (idSrv === 'inova' || idSrv === 'emb-terceros') {
       document.getElementById(idSrv + '-transf').value = s.transferidos || '';
-      document.getElementById(idSrv + '-prenez').value = s.preneces || '';
-      if(s.baseFacturacion) setBase(idSrv, s.baseFacturacion);
+      document.getElementById(idSrv + '-prenez').value = (s.preneces != null && s.preneces !== 0) ? s.preneces : '';
+      if (s.baseFacturacion) setBase(idSrv, s.baseFacturacion);
+      if (s.anticipo) {
+        var ant = s.anticipo;
+        anticipoState[idSrv] = {
+          estado: ant.estado || 'ninguno',
+          fechaEnvio: ant.fechaEnvio || null,
+          fechaFacturado: ant.fechaFacturado || null,
+          estManual: true,
+          cantManual: true
+        };
+        var cbAnt = document.getElementById('cb-ant-' + idSrv);
+        if (cbAnt) cbAnt.checked = true;
+        var panAnt = document.getElementById('panel-ant-' + idSrv);
+        if (panAnt) panAnt.style.display = 'block';
+        document.getElementById('ant-est-' + idSrv).value = ant.prenecesEstimadas || '';
+        document.getElementById('ant-cant-' + idSrv).value = ant.prenecesAnticipadas || '';
+        if (ant.honorario && ant.honorario.tipo) {
+          selHonTipo('ant-' + idSrv, ant.honorario.tipo);
+          if (ant.honorario.tipo === 'otro') {
+            document.getElementById('hon-otro-ant-' + idSrv).value = ant.honorario.total || '';
+          } else {
+            document.getElementById('hon-kgspor-ant-' + idSrv).value = ant.honorario.kgsPor || '';
+            document.getElementById('hon-precio-ant-' + idSrv).value = ant.honorario.precio || '';
+          }
+          calcHon('ant-' + idSrv);
+        }
+        renderAnticipoLockUI(idSrv);
+        actualizarBase(idSrv);
+      }
     } else {
       var cntMap = {'tacto':'tacto-cant','sangrado-d':'sangrado-d-cant','tbc-d':'tbc-d-cant','analisis':'analisis-cant','espermograma':'espermograma-cant','tacto-pre':'tacto-pre-cant','retiro':'retiro-cant','inseminacion':'inseminacion-cant','revision':'revision-cant','sangrado-t':'sangrado-t-cant','raspaje':'raspaje-cant','tbc-t':'tbc-t-cant','receptoras':'receptoras-cant','ecografia':'ecografia-cant'};
       if (cntMap[idSrv]) document.getElementById(cntMap[idSrv]).value = s.cantidad || '';
@@ -1825,14 +2210,21 @@ function editarOT(id){
     
     var h = s.honorario;
     if (h && idSrv !== 'colecta-s') {
-      selHonTipo(idSrv, h.tipo || 'inmag');
-      if (h.tipo === 'otro') {
-        document.getElementById('hon-otro-' + idSrv).value = h.total || '';
-      } else {
-        document.getElementById('hon-kgspor-' + idSrv).value = h.kgsPor || '';
-        document.getElementById('hon-precio-' + idSrv).value = h.precio || '';
+      if (h.tipo) {
+        selHonTipo(idSrv, h.tipo);
+        if (h.tipo === 'otro') {
+          document.getElementById('hon-otro-' + idSrv).value = h.total || '';
+        } else {
+          document.getElementById('hon-kgspor-' + idSrv).value = h.kgsPor || '';
+          document.getElementById('hon-precio-' + idSrv).value = h.precio || '';
+        }
+        calcHon(idSrv);
+      } else if (s.anticipo && s.anticipo.honorario && s.anticipo.honorario.tipo && s.anticipo.honorario.tipo !== 'otro') {
+        // Al regresar a los 90 días: sugerir misma unidad y kg/preñez del anticipo, con $/kg vigente en Valores
+        selHonTipo(idSrv, s.anticipo.honorario.tipo);
+        document.getElementById('hon-kgspor-' + idSrv).value = s.anticipo.honorario.kgsPor || '';
+        calcHon(idSrv);
       }
-      calcHon(idSrv);
     }
   });
 
@@ -1869,63 +2261,102 @@ function cerrarModal(){document.getElementById('modal-overlay').classList.remove
 function imprimirOT(id){
   var ot=loadOTs().find(function(o){return o.id===id;});if(!ot)return;
   var multiTipo=getOtTipos(ot).length>1;
+  var antEstadoOt=getOtAnticipoEstado(ot);
   var fmtKg=function(x){
     var num=parseFloat(x)||0;
     return num.toLocaleString('es-AR',{minimumFractionDigits:0,maximumFractionDigits:2});
   };
-  var totKgs={inmag:0,vacabuena:0,otros:0};
-  var srvRows='';
-  (ot.servicios||[]).forEach(function(s){
-    var h=s.honorario||{};
-    var torosPaj=(s.toros&&s.toros.length)?s.toros.reduce(function(acc,t){return acc+(t.pajuelas||0);},0):null;
-    var cantNum=s.cantFacturada!=null?s.cantFacturada:(s.cantidad!=null?s.cantidad:(h.totalPajuelas!=null?h.totalPajuelas:(torosPaj!=null?torosPaj:(s.transferidos!=null?s.transferidos:(s.embriones!=null?s.embriones:null)))));
-    var cant=(cantNum!=null&&cantNum!=='')?cantNum:'—';
-    var honDesc='';
+  var fmtHonDesc=function(h,cantShow,torosPaj){
     if(h.tipo==='pajuelas'){
       var pajN=h.totalPajuelas!=null?h.totalPajuelas:(torosPaj||0);
-      honDesc=pajN+' paj. × $ '+fmt(h.precioPajuela||0)+'/paj';
+      return pajN+' paj. × $ '+fmt(h.precioPajuela||0)+'/paj';
     } else if(h.tipo==='kgs/pajuela'){
       var uLbl=h.unidad==='vacabuena'?'Vaca buena':(h.unidad==='inmag'?'INMAG':'');
       var idxKg=h.kgsPajuela!=null?h.kgsPajuela:(h.kgsPor||0);
       if(h.totalKgs!=null){
         var pajN2=h.totalPajuelas!=null?h.totalPajuelas:(torosPaj||0);
-        honDesc=(uLbl?uLbl+' · ':'')+pajN2+' paj. × '+fmtKg(idxKg)+' kg = '+fmtKg(h.totalKgs)+' kg × $ '+fmt(h.precio||0)+'/kg';
-        if(h.unidad==='vacabuena')totKgs.vacabuena+=parseFloat(h.totalKgs)||0;
-        else if(h.unidad==='inmag')totKgs.inmag+=parseFloat(h.totalKgs)||0;
-        else totKgs.otros+=parseFloat(h.totalKgs)||0;
-      } else {
-        honDesc=fmtKg(idxKg)+' kg × $ '+fmt(h.precio||0)+'/kg';
+        return (uLbl?uLbl+' · ':'')+pajN2+' paj. × '+fmtKg(idxKg)+' kg = '+fmtKg(h.totalKgs)+' kg × $ '+fmt(h.precio||0)+'/kg';
       }
+      return fmtKg(idxKg)+' kg × $ '+fmt(h.precio||0)+'/kg';
     } else if(h.tipo==='inmag'||h.tipo==='vacabuena'){
       var uLblStd=h.tipo==='vacabuena'?'Vaca buena':'INMAG';
       var kgsU=parseFloat(h.kgsPor)||0;
       var tKgs=parseFloat(h.totalKgs)||0;
-      var cantShow=cantNum!=null?cantNum:0;
-      honDesc=uLblStd+' · '+cantShow+' × '+fmtKg(kgsU)+' kg = '+fmtKg(tKgs)+' kg × $ '+fmt(h.precio||0)+'/kg';
-      if(h.tipo==='vacabuena')totKgs.vacabuena+=tKgs;
-      else totKgs.inmag+=tKgs;
+      return uLblStd+' · '+(cantShow!=null?cantShow:0)+' × '+fmtKg(kgsU)+' kg = '+fmtKg(tKgs)+' kg × $ '+fmt(h.precio||0)+'/kg';
     } else if(h.tipo==='otro'){
-      honDesc='Monto fijo';
-    } else {
-      honDesc=h.tipo||'—';
+      return 'Monto fijo';
     }
-    var baseSub=s.baseFacturacion?'<div style="font-size:11px;color:#666;margin-top:2px">Base: por '+(s.baseFacturacion==='prenez'?'preñez':'transferencia')+'</div>':'';
+    return h.tipo||'—';
+  };
+  var sumKgs=function(bucket,h){
+    if(h.tipo==='kgs/pajuela'&&h.totalKgs!=null){
+      if(h.unidad==='vacabuena')bucket.vacabuena+=parseFloat(h.totalKgs)||0;
+      else if(h.unidad==='inmag')bucket.inmag+=parseFloat(h.totalKgs)||0;
+      else bucket.otros+=parseFloat(h.totalKgs)||0;
+    } else if(h.tipo==='inmag'||h.tipo==='vacabuena'){
+      var tKgs=parseFloat(h.totalKgs)||0;
+      if(h.tipo==='vacabuena')bucket.vacabuena+=tKgs;
+      else bucket.inmag+=tKgs;
+    }
+  };
+  var totKgs={inmag:0,vacabuena:0,otros:0};
+  var totKgsAnt={inmag:0,vacabuena:0,otros:0};
+  var totAntOt=0, totRestOt=0;
+  var srvRows='';
+  (ot.servicios||[]).forEach(function(s){
+    var h=s.honorario||{};
+    var torosPaj=(s.toros&&s.toros.length)?s.toros.reduce(function(acc,t){return acc+(t.pajuelas||0);},0):null;
     var srvTipoLbl=s.tipoLabel||(s.tipo&&TIPOS[s.tipo])||'';
+    var ant=s.anticipo;
+    var tieneAnt=ant&&ant.estado!=='ninguno';
+    if(tieneAnt){
+      var ha=ant.honorario||{};
+      var antCant=parseFloat(ant.prenecesAnticipadas)||0;
+      var antStLbl=ant.estado==='facturado'?'25% Facturado':'Anticipo a facturar';
+      sumKgs(totKgsAnt,ha);
+      totAntOt+=parseFloat(ha.total)||0;
+      var antSub='<div style="font-size:11px;color:#7A4F01;margin-top:2px">Anticipo 25% ('+antStLbl+') · Transf: '+(s.transferidos||0)+' · Est: '+(ant.prenecesEstimadas||0)+'</div>';
+      srvRows+='<tr style="background:#FFFDF6"><td>'+s.nombre+' — <strong>Anticipo 25%</strong>'+antSub+'</td><td style="text-align:center">'+antCant+'</td>'+
+        '<td style="font-size:11px;color:#555">'+fmtHonDesc(ha,antCant,null)+'</td>'+
+        '<td style="text-align:right;white-space:nowrap">'+(ha.total?'$ '+fmt(ha.total):'—')+'</td></tr>';
+      var confN=parseFloat(s.preneces)||0;
+      var restN=Math.max(0,confN-antCant);
+      var mostrarCierre=confN>0||ot.estado==='a-facturar'||ot.estado==='facturada'||(h.total&&h.total>0);
+      if(mostrarCierre){
+        sumKgs(totKgs,h);
+        totRestOt+=parseFloat(h.total)||0;
+        var warnCierre=confN<antCant?'<div style="font-size:11px;color:#A32D2D;font-weight:700;margin-top:2px">⚠ Confirmadas ('+confN+') &lt; Anticipadas ('+antCant+') — Saldo $ 0,00 (revisar ajuste)</div>':'';
+        var cierreSub='<div style="font-size:11px;color:#666;margin-top:2px">Confirmadas: '+confN+' − Anticipadas: '+antCant+' = Restantes: '+restN+'</div>'+warnCierre;
+        srvRows+='<tr><td>'+s.nombre+' — <strong>Saldo cierre</strong>'+cierreSub+'</td><td style="text-align:center">'+restN+'</td>'+
+          '<td style="font-size:11px;color:#555">'+fmtHonDesc(h,restN,null)+'</td>'+
+          '<td style="text-align:right;white-space:nowrap">$ '+fmt(h.total||0)+'</td></tr>';
+      }
+      return;
+    }
+    var cantNum=s.cantFacturada!=null?s.cantFacturada:(s.cantidad!=null?s.cantidad:(h.totalPajuelas!=null?h.totalPajuelas:(torosPaj!=null?torosPaj:(s.transferidos!=null?s.transferidos:(s.embriones!=null?s.embriones:null)))));
+    var cant=(cantNum!=null&&cantNum!=='')?cantNum:'—';
+    sumKgs(totKgs,h);
+    totRestOt+=parseFloat(h.total)||0;
+    var baseSub=s.baseFacturacion?'<div style="font-size:11px;color:#666;margin-top:2px">Base: por '+(s.baseFacturacion==='prenez'?'preñez':'transferencia')+'</div>':'';
     var torosSub=(s.toros&&s.toros.length)?'<div style="font-size:11px;color:#666;margin-top:2px">'+s.toros.map(function(t){return(t.nombre||'Sin nombre')+': '+(t.pajuelas||0)+' paj.';}).join(' · ')+'</div>':'';
     var srvNombreHtml=s.nombre+((multiTipo&&srvTipoLbl&&srvTipoLbl!==s.nombre)?'<div style="font-size:11px;color:#888">'+srvTipoLbl+'</div>':'')+baseSub+torosSub;
     srvRows+='<tr><td>'+srvNombreHtml+'</td><td style="text-align:center">'+cant+'</td>'+
-      '<td style="font-size:11px;color:#555">'+honDesc+'</td>'+
+      '<td style="font-size:11px;color:#555">'+fmtHonDesc(h,cantNum,torosPaj)+'</td>'+
       '<td style="text-align:right;white-space:nowrap">'+(h.total?'$ '+fmt(h.total):'—')+'</td></tr>';
   });
-  var kgsResumenParts=[];
-  if(totKgs.inmag>0)kgsResumenParts.push('Total Kg INMAG: <strong>'+fmtKg(totKgs.inmag)+' kg</strong>');
-  if(totKgs.vacabuena>0)kgsResumenParts.push('Total Kg Vaca buena: <strong>'+fmtKg(totKgs.vacabuena)+' kg</strong>');
-  if(totKgs.otros>0)kgsResumenParts.push('Total Kg: <strong>'+fmtKg(totKgs.otros)+' kg</strong>');
-  var kgsResumenHtml=kgsResumenParts.length?'<div style="text-align:right;font-size:13px;color:#444;margin-bottom:4px">'+kgsResumenParts.join(' &nbsp;|&nbsp; ')+'</div>':'';
+  var buildKgsHtml=function(labelPrefix,b){
+    var parts=[];
+    if(b.inmag>0)parts.push(labelPrefix+'Kg INMAG: <strong>'+fmtKg(b.inmag)+' kg</strong>');
+    if(b.vacabuena>0)parts.push(labelPrefix+'Kg Vaca buena: <strong>'+fmtKg(b.vacabuena)+' kg</strong>');
+    if(b.otros>0)parts.push(labelPrefix+'Kg: <strong>'+fmtKg(b.otros)+' kg</strong>');
+    return parts.length?'<div style="text-align:right;font-size:12px;color:#444;margin-bottom:3px">'+parts.join(' &nbsp;|&nbsp; ')+'</div>':'';
+  };
+  var kgsResumenHtml=(totAntOt>0?buildKgsHtml('Anticipo ',totKgsAnt):'')+buildKgsHtml(totAntOt>0?'Saldo cierre ':'Total ',totKgs);
+  var antHeaderTag=antEstadoOt==='facturado'?' · 25% FACTURADO':(antEstadoOt==='a-facturar'?' · ANTICIPO A FACTURAR':'');
   var win=window.open('','_blank');
   var doc='<!DOCTYPE html><html><head><title>'+ot.num+'</title>';
   doc+='<style>body{font-family:Arial,sans-serif;padding:36px;font-size:13px;color:#222}h1{font-size:20px;margin:0}table{width:100%;border-collapse:collapse;margin:12px 0}th{background:#f0f0f0;padding:7px 10px;text-align:left;font-size:11px;font-weight:700;border-bottom:2px solid #ccc;text-transform:uppercase}td{padding:7px 10px;border-bottom:1px solid #eee}.green{color:#1D9E75;font-weight:700}.gray{color:#888;font-size:12px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;margin:12px 0}.field .l{font-size:10px;font-weight:700;color:#888;text-transform:uppercase}.field .v{font-size:14px}</style></head><body>';
-  doc+='<div style="display:flex;justify-content:space-between;margin-bottom:20px"><div><h1>Tranquera Abierta</h1><div class="gray">Servicios veterinarios</div></div><div style="text-align:right"><div style="font-size:22px;font-weight:700" class="green">'+ot.num+'</div><div class="gray">OT · '+(ot.estado||'').toUpperCase()+'</div></div></div>';
+  doc+='<div style="display:flex;justify-content:space-between;margin-bottom:20px"><div><h1>Tranquera Abierta</h1><div class="gray">Servicios veterinarios</div></div><div style="text-align:right"><div style="font-size:22px;font-weight:700" class="green">'+ot.num+'</div><div class="gray">OT · '+(ot.estado||'').toUpperCase()+antHeaderTag+'</div></div></div>';
   doc+='<div class="grid">';
   doc+='<div class="field"><div class="l">Establecimiento</div><div class="v">'+(ot.establecimiento||'—')+'</div></div>';
   doc+='<div class="field"><div class="l">Dueño</div><div class="v">'+(ot.dueno||'—')+'</div></div>';
@@ -1938,7 +2369,13 @@ function imprimirOT(id){
   doc+='</div>';
   doc+='<table><thead><tr><th>Servicio</th><th style="text-align:center">Cantidad</th><th>Detalle</th><th style="text-align:right">Honorario</th></tr></thead><tbody>'+srvRows+'</tbody></table>';
   doc+=kgsResumenHtml;
-  doc+='<div style="text-align:right;font-size:17px" class="green">Total honorarios: $ '+fmt(ot.totalHon||0)+'</div>';
+  if(totAntOt>0){
+    doc+='<div style="text-align:right;font-size:14px;color:#7A4F01">Total anticipo 25%: <strong>$ '+fmt(totAntOt)+'</strong></div>';
+    doc+='<div style="text-align:right;font-size:15px;color:#185FA5;margin-top:2px">Saldo restante a facturar: <strong>$ '+fmt(totRestOt)+'</strong></div>';
+    doc+='<div style="text-align:right;font-size:17px;margin-top:4px" class="green">Total honorarios acumulado: $ '+fmt(totAntOt+totRestOt)+'</div>';
+  } else {
+    doc+='<div style="text-align:right;font-size:17px" class="green">Total honorarios: $ '+fmt(ot.totalHon||0)+'</div>';
+  }
   var viatsNoFact=(ot.viaticos||[]).filter(function(vt){return!vt.facturado;});
   if(viatsNoFact.length){
     doc+='<div style="margin-top:12px"><strong>Viáticos:</strong></div><table><thead><tr><th>Vet.</th><th>Móvil de</th><th>Fecha</th><th>Km</th><th style="text-align:right">Total</th></tr></thead><tbody>';
@@ -1958,34 +2395,63 @@ function exportarExcel(){
   var ots=getFilteredOTs();
   if(!ots.length){toast('No hay órdenes para exportar');return;}
   var filtroLabel=currentFilter==='todas'?'Todas':currentFilter;
+  var antEstadoLabel=function(ae){return ae==='facturado'?'25% Facturado':(ae==='a-facturar'?'Anticipo a facturar':'Sin anticipo');};
 
-  var H1=[['N° OT','Establecimiento','Dueño','CUIT','Contacto','Fecha','Veterinario','Veterinario adjunto','Estado','Tipo','Servicio','Cantidad facturada','Kgs/animal o embrión','Total Kgs','Precio $/kg','Tipo honorario','Total honorario ($)','Viáticos ($)','Detalle / Toros']];
+  var H1=[['N° OT','Establecimiento','Dueño','CUIT','Contacto','Fecha','Veterinario','Veterinario adjunto','Estado','Estado anticipo','Tipo','Servicio','Etapa','Cantidad facturada','Kgs/animal o embrión','Total Kgs','Precio $/kg','Tipo honorario','Total honorario ($)','Viáticos ($)','Detalle / Toros']];
   ots.forEach(function(ot){
     var srvs=ot.servicios&&ot.servicios.length?ot.servicios:[{nombre:'(sin servicios)',honorario:{}}];
-    srvs.forEach(function(s,i){
+    var antEstOt=antEstadoLabel(getOtAnticipoEstado(ot));
+    var firstRow=true;
+    srvs.forEach(function(s){
       var h=s.honorario||{};
+      var srvTipoExcel=s.tipoLabel||(s.tipo&&TIPOS[s.tipo])||getOtTipoLabel(ot);
+      var ant=s.anticipo;
+      if(ant&&ant.estado!=='ninguno'){
+        var ha=ant.honorario||{};
+        var kgsUAnt=ha.tipo==='otro'?'':(ha.kgsPor||'');
+        var totKgsAnt=ha.tipo==='otro'?'':(ha.totalKgs!=null?ha.totalKgs:'');
+        var prAnt=ha.tipo==='otro'?'':(ha.precio||'');
+        H1.push([ot.num||'',ot.establecimiento||'',ot.dueno||'',ot.cuit||'',ot.contacto||'',
+          ot.fecha?fmtF(ot.fecha):'',ot.veterinario||'',ot.veterinario2||'',ot.estado||'',antEstadoLabel(ant.estado),srvTipoExcel==='—'?'':srvTipoExcel,
+          s.nombre||'','Anticipo 25%',ant.prenecesAnticipadas||0,kgsUAnt,totKgsAnt,prAnt,ha.tipo||'',ha.total||0,firstRow?(ot.totalViats||0):'',
+          'Transf: '+(s.transferidos||0)+' | Est: '+(ant.prenecesEstimadas||0)]);
+        firstRow=false;
+        var confN=parseFloat(s.preneces)||0;
+        var antN=parseFloat(ant.prenecesAnticipadas)||0;
+        var restN=Math.max(0,confN-antN);
+        var kgsUCierre=h.tipo==='otro'?'':(h.kgsPor||'');
+        var totKgsCierre=h.tipo==='otro'?'':(h.totalKgs!=null?h.totalKgs:'');
+        var prCierre=h.tipo==='otro'?'':(h.precio||'');
+        var detCierre='Transf: '+(s.transferidos||0)+' | Conf: '+confN+' | Antic: '+antN+((confN>0||ot.estado==='a-facturar'||ot.estado==='facturada')&&confN<antN?' | Conf < Antic (saldo 0)':'');
+        H1.push([ot.num||'',ot.establecimiento||'',ot.dueno||'',ot.cuit||'',ot.contacto||'',
+          ot.fecha?fmtF(ot.fecha):'',ot.veterinario||'',ot.veterinario2||'',ot.estado||'',antEstadoLabel(ant.estado),srvTipoExcel==='—'?'':srvTipoExcel,
+          s.nombre||'','Saldo cierre',restN,kgsUCierre,totKgsCierre,prCierre,h.tipo||'',h.total||0,'',detCierre]);
+        return;
+      }
       var torosPaj=(s.toros&&s.toros.length)?s.toros.reduce(function(acc,t){return acc+(t.pajuelas||0);},0):null;
       var cant=s.cantFacturada!=null?s.cantFacturada:(s.cantidad!=null?s.cantidad:(h.totalPajuelas!=null?h.totalPajuelas:(torosPaj!=null?torosPaj:(s.transferidos!=null?s.transferidos:(s.embriones||'')))));
-      var viatsTotal=i===0?(ot.totalViats||0):'';
-      var srvTipoExcel=s.tipoLabel||(s.tipo&&TIPOS[s.tipo])||getOtTipoLabel(ot);
+      var viatsTotal=firstRow?(ot.totalViats||0):'';
+      firstRow=false;
       var kgsUnitExcel=h.tipo==='pajuelas'?'':(h.tipo==='otro'?'':(h.tipo==='kgs/pajuela'?(h.kgsPajuela||h.kgsPor||''):(h.kgsPor||'')));
       var totalKgsExcel=h.tipo==='pajuelas'?'':(h.tipo==='otro'?'':(h.totalKgs!=null?h.totalKgs:''));
       var precioExcel=h.tipo==='pajuelas'?('$'+h.precioPajuela+'/paj'):(h.tipo==='otro'?'':(h.precio||''));
       var tipoHonExcel=h.tipo==='pajuelas'?'pajuelas':(h.tipo==='kgs/pajuela'?(h.unidad?'kgs/pajuela ('+h.unidad+')':'kgs/pajuela'):(h.tipo||''));
       var detalleToros=(s.toros&&s.toros.length)?s.toros.map(function(t){return(t.nombre||'Sin nombre')+': '+(t.pajuelas||0)+' paj.';}).join(' | '):'';
       H1.push([ot.num||'',ot.establecimiento||'',ot.dueno||'',ot.cuit||'',ot.contacto||'',
-        ot.fecha?fmtF(ot.fecha):'',ot.veterinario||'',ot.veterinario2||'',ot.estado||'',srvTipoExcel==='—'?'':srvTipoExcel,
-        s.nombre||'',cant,kgsUnitExcel,totalKgsExcel,precioExcel,tipoHonExcel,h.total||0,viatsTotal,detalleToros]);
+        ot.fecha?fmtF(ot.fecha):'',ot.veterinario||'',ot.veterinario2||'',ot.estado||'',antEstOt,srvTipoExcel==='—'?'':srvTipoExcel,
+        s.nombre||'','Única',cant,kgsUnitExcel,totalKgsExcel,precioExcel,tipoHonExcel,h.total||0,viatsTotal,detalleToros]);
     });
   });
 
-  var H2=[['N° OT','Establecimiento','Dueño','CUIT','Fecha','Veterinario','Veterinario adjunto','Estado','Tipo','Total honorarios ($)','Total viáticos ($)','Vaca preñ. grande','Vaca preñ. chica','Vaca vacía','Vaca descarte','Vaca CUT','Semen nota','GNRH','Semen utilizado','Toros aptos','Toros descarte','Toros comentarios','Transf. % aprovech.','Observaciones']];
+  var H2=[['N° OT','Establecimiento','Dueño','CUIT','Fecha','Veterinario','Veterinario adjunto','Estado','Estado anticipo','Tipo','Honorarios anticipo ($)','Honorarios restantes ($)','Total honorarios ($)','Total viáticos ($)','Vaca preñ. grande','Vaca preñ. chica','Vaca vacía','Vaca descarte','Vaca CUT','Semen nota','GNRH','Semen utilizado','Toros aptos','Toros descarte','Toros comentarios','Transf. % aprovech.','Observaciones']];
   ots.forEach(function(ot){
     var e=ot.estadisticas||{};
     var tipoExcel=getOtTipoLabel(ot);
+    var totAntH2=(ot.servicios||[]).reduce(function(acc,s){return acc+((s.anticipo&&s.anticipo.estado!=='ninguno'&&s.anticipo.honorario)?(s.anticipo.honorario.total||0):0);},0);
+    var totRestH2=(ot.servicios||[]).reduce(function(acc,s){return acc+(s.honorario?(s.honorario.total||0):0);},0);
     H2.push([ot.num||'',ot.establecimiento||'',ot.dueno||'',ot.cuit||'',
-      ot.fecha?fmtF(ot.fecha):'',ot.veterinario||'',ot.veterinario2||'',ot.estado||'',tipoExcel==='—'?'':tipoExcel,
-      ot.totalHon||0,ot.totalViats||0,
+      ot.fecha?fmtF(ot.fecha):'',ot.veterinario||'',ot.veterinario2||'',ot.estado||'',antEstadoLabel(getOtAnticipoEstado(ot)),tipoExcel==='—'?'':tipoExcel,
+      totAntH2,totRestH2,totAntH2+totRestH2,ot.totalViats||0,
       e.vpg||0,e.vpc||0,e.vv||0,e.vd||0,e.cut||0,e.semenNota||'',e.gnrh||0,e.semenUtil||'',
       e.torosAptos||0,e.torosDescarte||0,e.torosComent||'',e.transfAprov||0,ot.obs||'']);
   });
