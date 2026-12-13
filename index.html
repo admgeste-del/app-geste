@@ -93,14 +93,25 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
 .viatico-item.facturado{opacity:.5;pointer-events:none;background:#f0f0ee}
 .viatico-facturado-badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;padding:3px 8px;border-radius:20px;background:var(--amber);color:var(--amber-dark);margin-bottom:8px}
 .viatico-nota{font-size:11px;color:var(--text3);margin-top:3px;line-height:1.4}
-/* FOTOS */
+/* FOTOS Y ADJUNTOS */
 .fotos-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px;margin-top:8px}
-.foto-thumb{position:relative;aspect-ratio:1;border-radius:var(--radius);overflow:hidden;border:1px solid var(--border)}
+.foto-thumb{position:relative;aspect-ratio:1;border-radius:var(--radius);overflow:hidden;border:1px solid var(--border);background:var(--bg)}
 .foto-thumb img{width:100%;height:100%;object-fit:cover}
+.foto-pdf-box{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px;text-align:center;gap:4px;background:#FFF5F5;color:var(--red)}
+.foto-pdf-box .pdf-ico{font-size:26px;line-height:1}
+.foto-pdf-box .pdf-name{font-size:10px;font-weight:600;color:var(--text);width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .foto-del{position:absolute;top:3px;right:3px;background:rgba(0,0,0,.6);color:#fff;border:none;border-radius:50%;width:20px;height:20px;font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1}
-.foto-add-btn{aspect-ratio:1;border:1.5px dashed var(--border);border-radius:var(--radius);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;background:var(--white);gap:4px;font-size:11px;color:var(--text3);touch-action:manipulation}
+.foto-add-btn{aspect-ratio:1;border:1.5px dashed var(--border);border-radius:var(--radius);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;background:var(--white);gap:4px;font-size:11px;color:var(--text3);touch-action:manipulation;text-align:center;padding:4px}
 .foto-add-btn:hover{border-color:var(--green);color:var(--green)}
 .foto-add-btn .foto-icon{font-size:22px}
+.adjuntos-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:10px;margin-top:8px}
+.adj-card{border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;background:var(--white);display:flex;flex-direction:column}
+.adj-preview{aspect-ratio:4/3;background:var(--bg);overflow:hidden;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.adj-preview img{width:100%;height:100%;object-fit:cover}
+.adj-info{padding:6px 8px;display:flex;flex-direction:column;gap:6px}
+.adj-name{font-size:11px;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.adj-actions{display:flex;gap:5px}
+.adj-actions .btn{flex:1;justify-content:center;padding:5px 6px;font-size:11px}
 /* BOTONES */
 .btn{padding:10px 18px;border-radius:var(--radius);font-size:14px;font-weight:600;cursor:pointer;transition:all .15s;border:1.5px solid transparent;display:inline-flex;align-items:center;gap:6px;touch-action:manipulation;line-height:1;-webkit-tap-highlight-color:transparent;-webkit-appearance:none;appearance:none}
 .btn:active{transform:scale(.97)}
@@ -560,16 +571,16 @@ table.ot-table tr:hover td{background:#fafaf8}
     <label class="lbl" style="font-size:15px;font-weight:700;color:var(--green-dark);display:block;margin-bottom:8px">📝 Observaciones generales</label>
     <textarea id="f-obs" placeholder="Comentarios del trabajo..." style="background:var(--white);font-size:15px;min-height:90px;border-color:var(--green)"></textarea>
   </div>
-  <!-- FOTOS -->
+  <!-- FOTOS Y ADJUNTOS -->
   <div style="margin-top:12px">
-    <label class="lbl">Fotos del trabajo <span class="opt">(opcional — se guardan en este dispositivo)</span></label>
+    <label class="lbl">Fotos y archivos adjuntos <span class="opt">(opcional — imágenes PNG/JPG o PDF, máx. 10 MB por archivo)</span></label>
     <div class="fotos-grid" id="fotos-grid">
       <div class="foto-add-btn" onclick="document.getElementById('foto-input').click()">
-        <span class="foto-icon">📷</span>
-        <span>Agregar foto</span>
+        <span class="foto-icon">📎</span>
+        <span>Agregar foto / PDF</span>
       </div>
     </div>
-    <input type="file" id="foto-input" accept="image/*" multiple capture="environment" style="display:none" onchange="handleFotos(event)">
+    <input type="file" id="foto-input" accept="image/*,application/pdf,.pdf" multiple style="display:none" onchange="handleFotos(event)">
   </div>
 </div>
 
@@ -1175,39 +1186,74 @@ function leerViaticos(){
   return viaticos;
 }
 
-// ===== FOTOS =====
+// ===== FOTOS Y ADJUNTOS =====
+function escHtml(s){
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function normalizarAdjunto(item,idx,otNum){
+  var prefix=(otNum||'OT')+'_'+(idx+1);
+  if(typeof item==='string'){
+    var url=item;
+    var cleanUrl=url.split('?')[0];
+    var isPdf=/\.pdf$/i.test(cleanUrl)||url.indexOf('/raw/upload/')>=0;
+    var extMatch=cleanUrl.match(/\.([a-z0-9]{2,5})$/i);
+    var ext=isPdf?'.pdf':(extMatch?'.'+extMatch[1].toLowerCase():'.jpg');
+    return{url:url,nombre:prefix+ext,tipo:isPdf?'pdf':'image'};
+  }
+  var u=(item&&item.url)||'';
+  var esPdf=(item&&item.tipo==='pdf')||/\.pdf$/i.test(u.split('?')[0])||u.indexOf('/raw/upload/')>=0;
+  var nom=(item&&item.nombre)||(prefix+(esPdf?'.pdf':'.jpg'));
+  return{url:u,nombre:nom,tipo:esPdf?'pdf':'image'};
+}
 async function handleFotos(event) {
   if (!firebase.auth().currentUser) {
-    toast('Debes iniciar sesión para subir fotos.');
+    toast('Debes iniciar sesión para subir archivos.');
     return;
   }
-  toast('Subiendo foto(s)...');
-
   var files = Array.from(event.target.files);
+  if (!files.length) return;
+
+  var MAX_FILE_BYTES = 10 * 1024 * 1024;
+  var subidos = 0;
   for (var file of files) {
-    if (!file.type.startsWith('image/')) continue;
+    var isImage = file.type && file.type.startsWith('image/');
+    var isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+    if (!isImage && !isPdf) {
+      toast('Formato no soportado: ' + file.name);
+      continue;
+    }
+    if (file.size > MAX_FILE_BYTES) {
+      toast('"' + file.name + '" supera el máximo permitido (10 MB)');
+      continue;
+    }
+    toast('Subiendo ' + file.name + '...');
 
     var formData = new FormData();
     formData.append('file', file);
     formData.append('upload_preset', 'DemoGeste');
+    var endpoint = isPdf
+      ? 'https://api.cloudinary.com/v1_1/afvfqavf/raw/upload'
+      : 'https://api.cloudinary.com/v1_1/afvfqavf/image/upload';
 
     try {
-      var res = await fetch('https://api.cloudinary.com/v1_1/afvfqavf/image/upload', {
+      var res = await fetch(endpoint, {
         method: 'POST',
         body: formData
       });
       var data = await res.json();
       if (data.secure_url) {
-        fotosData.push(data.secure_url);
+        fotosData.push({ url: data.secure_url, nombre: file.name, tipo: isPdf ? 'pdf' : 'image' });
+        subidos++;
         renderFotos();
       } else {
-        throw new Error('Sin secure_url en respuesta');
+        throw new Error((data.error && data.error.message) || 'Sin secure_url en respuesta');
       }
     } catch (error) {
       console.error(error);
-      toast('Error al subir la imagen.');
+      toast('Error al subir ' + file.name);
     }
   }
+  if (subidos > 0) toast(subidos === 1 ? 'Archivo subido ✓' : subidos + ' archivos subidos ✓');
   event.target.value = '';
 }
 function renderFotos(){
@@ -1215,10 +1261,15 @@ function renderFotos(){
   if(!grid)return;
   // Limpiar thumbs anteriores (no el botón add)
   grid.querySelectorAll('.foto-thumb').forEach(function(t){t.remove();});
-  fotosData.forEach(function(src,i){
+  fotosData.forEach(function(item,i){
+    var adj=normalizarAdjunto(item,i);
     var div=document.createElement('div');
     div.className='foto-thumb';
-    div.innerHTML='<img src="'+src+'" alt="Foto '+(i+1)+'"><button class="foto-del" onclick="eliminarFoto('+i+')">✕</button>';
+    if(adj.tipo==='pdf'){
+      div.innerHTML='<div class="foto-pdf-box" title="'+escHtml(adj.nombre)+'"><span class="pdf-ico">📄</span><span class="pdf-name">'+escHtml(adj.nombre)+'</span></div><button class="foto-del" onclick="eliminarFoto('+i+')">✕</button>';
+    } else {
+      div.innerHTML='<img src="'+escHtml(adj.url)+'" alt="'+escHtml(adj.nombre)+'"><button class="foto-del" onclick="eliminarFoto('+i+')">✕</button>';
+    }
     grid.insertBefore(div,grid.querySelector('.foto-add-btn'));
   });
 }
@@ -1558,7 +1609,22 @@ function verDetalle(id){
   }).join('')||'<div style="color:var(--text3);font-size:13px">Sin viáticos</div>';
 
   var fotosHtml=(ot.fotos&&ot.fotos.length)?
-    '<div class="fotos-grid">'+ot.fotos.map(function(src,i){return'<div class="foto-thumb"><img src="'+src+'" alt="Foto '+(i+1)+'" onclick="verFoto(\''+id+'\','+i+')" style="cursor:pointer"></div>';}).join('')+'</div>':'';
+    '<div class="adjuntos-grid">'+ot.fotos.map(function(item,i){
+      var adj=normalizarAdjunto(item,i,ot.num);
+      var preview=adj.tipo==='pdf'
+        ?'<div class="foto-pdf-box"><span class="pdf-ico">📄</span><span style="font-size:11px;font-weight:700">PDF</span></div>'
+        :'<img src="'+escHtml(adj.url)+'" alt="'+escHtml(adj.nombre)+'">';
+      return'<div class="adj-card">'+
+        '<div class="adj-preview" onclick="verFoto(\''+id+'\','+i+')" title="Ver '+escHtml(adj.nombre)+'">'+preview+'</div>'+
+        '<div class="adj-info">'+
+          '<div class="adj-name" title="'+escHtml(adj.nombre)+'">'+escHtml(adj.nombre)+'</div>'+
+          '<div class="adj-actions">'+
+            '<button class="btn btn-secondary btn-sm" onclick="verFoto(\''+id+'\','+i+')">👁 Ver</button>'+
+            '<button class="btn btn-primary btn-sm" onclick="descargarAdjunto(\''+id+'\','+i+')">⬇ Descargar</button>'+
+          '</div>'+
+        '</div>'+
+      '</div>';
+    }).join('')+'</div>':'';
 
   var flows={
     borrador:[{e:'abierta',l:'✅ Marcar Abierta'},{e:'a-facturar',l:'📤 Enviar a Facturar'}],
@@ -1594,7 +1660,7 @@ function verDetalle(id){
     '<div class="total-box"><div class="total-label">Total honorarios</div><div class="total-val">$ '+fmt(ot.totalHon||0)+'</div></div></div>'+
     '<div class="card"><div class="card-title">🚗 Viáticos</div>'+viatsHtml+
     '<div style="margin-top:8px;font-size:13px;font-weight:600;color:var(--green)">Total viáticos no facturados: $ '+fmt(ot.totalViats||0)+'</div></div>'+
-    (fotosHtml?'<div class="card"><div class="card-title">📷 Fotos</div>'+fotosHtml+'</div>':'')+
+    (fotosHtml?'<div class="card"><div class="card-title">📎 Fotos y adjuntos</div>'+fotosHtml+'</div>':'')+
     (!elim?'<div class="card"><div class="card-title">⚙️ Cambiar estado</div>'+
     '<div class="flow-row">'+(flowBtns||'<span style="font-size:13px;color:var(--text3)">Estado final</span>')+elimBtn+'</div></div>'+
     '<div style="display:flex;gap:8px;margin-top:1rem;flex-wrap:wrap">'+
@@ -1608,8 +1674,43 @@ function verDetalle(id){
 function verFoto(otId,idx){
   var ot=loadOTs().find(function(o){return o.id===otId;});
   if(!ot||!ot.fotos||!ot.fotos[idx])return;
+  var adj=normalizarAdjunto(ot.fotos[idx],idx,ot.num);
+  if(adj.tipo==='pdf'){
+    window.open(adj.url,'_blank','noopener');
+    return;
+  }
   var win=window.open('','_blank');
-  win.document.write('<html><body style="margin:0;background:#000;display:flex;align-items:center;justify-content:center;min-height:100vh"><img src="'+ot.fotos[idx]+'" style="max-width:100%;max-height:100vh"></body></html>');
+  win.document.write('<html><head><title>'+escHtml(adj.nombre)+'</title></head><body style="margin:0;background:#000;display:flex;align-items:center;justify-content:center;min-height:100vh"><img src="'+escHtml(adj.url)+'" style="max-width:100%;max-height:100vh"></body></html>');
+}
+
+async function descargarAdjunto(otId,idx){
+  var ot=loadOTs().find(function(o){return o.id===otId;});
+  if(!ot||!ot.fotos||!ot.fotos[idx])return;
+  var adj=normalizarAdjunto(ot.fotos[idx],idx,ot.num);
+  try{
+    var res=await fetch(adj.url);
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    var blob=await res.blob();
+    var blobUrl=URL.createObjectURL(blob);
+    var a=document.createElement('a');
+    a.href=blobUrl;
+    a.download=adj.nombre;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function(){URL.revokeObjectURL(blobUrl);document.body.removeChild(a);},250);
+  }catch(e){
+    console.warn('Descarga via blob falló, usando fallback:',e);
+    var fallbackUrl=adj.url.indexOf('/upload/')>=0
+      ?adj.url.replace('/upload/','/upload/fl_attachment/')
+      :adj.url;
+    var a2=document.createElement('a');
+    a2.href=fallbackUrl;
+    a2.target='_blank';
+    a2.rel='noopener';
+    document.body.appendChild(a2);
+    a2.click();
+    document.body.removeChild(a2);
+  }
 }
 
 function cambiarEstado(id,estado){
