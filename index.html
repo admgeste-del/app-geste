@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' https://res.cloudinary.com data: blob:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://api.cloudinary.com https://res.cloudinary.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>Tranquera Abierta — Órdenes de Trabajo</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -918,18 +919,18 @@ function loadNCs(){ return DB_NCS; }
 
 async function initFirebase() {
   try {
-    const cfgDoc = await db.collection('configuracion').doc('general').get();
-    if (cfgDoc.exists) {
-      DB_CFG = cfgDoc.data();
-    }
     const vetDoc = await db.collection('veterinarios').doc('lista').get();
     if (vetDoc.exists && vetDoc.data().nombres) {
       DB_VETS = vetDoc.data().nombres;
     }
     populateVetSelects();
-    loadNaftaRef();
 
     if (puedeVerOrdenes()) {
+      const cfgDoc = await db.collection('configuracion').doc('general').get();
+      if (cfgDoc.exists) {
+        DB_CFG = cfgDoc.data();
+      }
+      loadNaftaRef();
       const otSnapshot = await db.collection('ordenes').get();
       DB_OTS = [];
       otSnapshot.forEach(function(doc) {
@@ -952,6 +953,8 @@ async function initFirebase() {
         renderLista();
       }
     } else {
+      DB_CFG = {inmag:0, vacabuena:0, nafta:0};
+      loadNaftaRef();
       DB_OTS = [];
       DB_NCS = [];
     }
@@ -965,7 +968,7 @@ async function initFirebase() {
 function populateVetSelects(){
   var vets=loadVets();
   var opts='<option value="">— Seleccionar —</option><option value="GESTE">GESTE</option>'+
-    vets.map(function(v){return'<option value="'+v+'">'+v+'</option>';}).join('');
+    vets.map(function(v){return'<option value="'+escHtml(v)+'">'+escHtml(v)+'</option>';}).join('');
   var sel=document.getElementById('f-vet');
   if(sel){var cur1=sel.value;sel.innerHTML=opts;sel.value=cur1;}
   var sel2=document.getElementById('f-vet2');
@@ -974,7 +977,7 @@ function populateVetSelects(){
   document.querySelectorAll('.viatico-vet-sel').forEach(function(s){
     var cur=s.value;
     s.innerHTML='<option value="">— Seleccionar —</option><option value="GESTE">GESTE</option>'+
-      vets.map(function(v){return'<option value="'+v+'">'+v+'</option>';}).join('');
+      vets.map(function(v){return'<option value="'+escHtml(v)+'">'+escHtml(v)+'</option>';}).join('');
     s.value=cur;
   });
   // Filtro lista
@@ -982,7 +985,7 @@ function populateVetSelects(){
   if(fv){
     var cv=fv.value;
     fv.innerHTML='<option value="">— Todos —</option><option value="GESTE">GESTE</option>'+
-      vets.map(function(v){return'<option value="'+v+'">'+v+'</option>';}).join('');
+      vets.map(function(v){return'<option value="'+escHtml(v)+'">'+escHtml(v)+'</option>';}).join('');
     fv.value=cv;
   }
 }
@@ -994,7 +997,7 @@ function renderVets(){
   if(!el)return;
   if(!vets.length){el.innerHTML='<div style="color:var(--text3);font-size:13px">No hay veterinarios cargados.</div>';return;}
   el.innerHTML=vets.map(function(v,i){
-    return'<div class="vet-item"><span class="vet-nombre">'+v+'</span>'+
+    return'<div class="vet-item"><span class="vet-nombre">'+escHtml(v)+'</span>'+
       '<button class="btn-icon" onclick="removeVet('+i+')" title="Eliminar">🗑</button></div>';
   }).join('');
 }
@@ -1107,8 +1110,8 @@ function isAnticipoActivo(id){
 
 function buildHonHTML(id){
   var cfg=loadCfg();
-  var inmag=cfg.inmag||0;
-  var vb=cfg.vacabuena||0;
+  var inmag=Number(cfg.inmag)||0;
+  var vb=Number(cfg.vacabuena)||0;
   var esAnt=isAnticipoHonId(id);
   var secLbl=esAnt?'Honorarios anticipo':'Honorarios';
   var kgLbl=esAnt?'Kgs/preñez (anticipo)':(id==='vacas-cong'?'Kgs/embrión cotizados':'Kgs/animal cotizados');
@@ -1470,18 +1473,18 @@ function addViatico(data){
   var facturado=data&&data.facturado;
   if(facturado){div.classList.add('facturado');}
   var vetOpts='<option value="">— Seleccionar —</option><option value="GESTE"'+(data&&data.movil==='GESTE'?' selected':'')+'>GESTE</option>'+
-    vets.map(function(v){return'<option value="'+v+'"'+(data&&data.movil===v?' selected':'')+'>'+v+'</option>';}).join('');
+    vets.map(function(v){return'<option value="'+escHtml(v)+'"'+(data&&data.movil===v?' selected':'')+'>'+escHtml(v)+'</option>';}).join('');
   var vetOpts2='<option value="">— Seleccionar —</option><option value="GESTE"'+(data&&data.vet==='GESTE'?' selected':'')+'>GESTE</option>'+
-    vets.map(function(v){return'<option value="'+v+'"'+(data&&data.vet===v?' selected':'')+'>'+v+'</option>';}).join('');
+    vets.map(function(v){return'<option value="'+escHtml(v)+'"'+(data&&data.vet===v?' selected':'')+'>'+escHtml(v)+'</option>';}).join('');
   div.innerHTML=(facturado?'<div class="viatico-facturado-badge">📤 Viático facturado</div>':'')+
     '<div class="form-row cols3">'+
     '<div class="form-group"><label class="lbl">Veterinario</label><select class="viatico-vet-sel" id="viat-vet-'+idx+'">'+vetOpts2+'</select></div>'+
     '<div class="form-group"><label class="lbl">Móvil de</label><select id="viat-movil-'+idx+'">'+vetOpts+'</select></div>'+
-    '<div class="form-group"><label class="lbl">Fecha <span class="opt">(opcional)</span></label><input type="text" id="viat-fecha-'+idx+'" placeholder="DD/MM/AAAA" maxlength="10" inputmode="numeric" value="'+(data&&data.fecha?data.fecha:'')+'" oninput="maskDate(this)"></div>'+
+    '<div class="form-group"><label class="lbl">Fecha <span class="opt">(opcional)</span></label><input type="text" id="viat-fecha-'+idx+'" placeholder="DD/MM/AAAA" maxlength="10" inputmode="numeric" value="'+(data&&data.fecha?escHtml(data.fecha):'')+'" oninput="maskDate(this)"></div>'+
     '</div>'+
     '<div class="form-row cols3">'+
-    '<div class="form-group"><label class="lbl">KMS IDA</label><input type="number" id="viat-km-'+idx+'" min="0" placeholder="0" inputmode="numeric" value="'+(data&&data.km?data.km:'')+'" oninput="calcViatico('+idx+')"></div>'+
-    '<div class="form-group"><label class="lbl">Nafta $/L <span id="viat-ref-lbl-'+idx+'" class="opt"></span></label><input type="number" id="viat-nafta-'+idx+'" min="0" step="0.01" placeholder="0.00" inputmode="decimal" value="'+(data&&data.nafta?data.nafta:cfg.nafta||'')+'" oninput="calcViatico('+idx+')"></div>'+
+    '<div class="form-group"><label class="lbl">KMS IDA</label><input type="number" id="viat-km-'+idx+'" min="0" placeholder="0" inputmode="numeric" value="'+(data&&data.km?escHtml(data.km):'')+'" oninput="calcViatico('+idx+')"></div>'+
+    '<div class="form-group"><label class="lbl">Nafta $/L <span id="viat-ref-lbl-'+idx+'" class="opt"></span></label><input type="number" id="viat-nafta-'+idx+'" min="0" step="0.01" placeholder="0.00" inputmode="decimal" value="'+(data&&data.nafta?escHtml(data.nafta):escHtml(cfg.nafta||''))+'" oninput="calcViatico('+idx+')"></div>'+
     '<div class="form-group"><div class="hon-result-lbl">Total viático ($)</div><div class="hon-result" id="viat-total-'+idx+'" style="font-size:16px">'+((data&&data.total)?'$ '+fmt(data.total):'$ 0,00')+'</div><span class="viatico-nota">KMS IDA × $/L × 65%</span></div>'+
     '</div>'+
     (!facturado?
@@ -1544,19 +1547,48 @@ function leerViaticos(){
 
 // ===== FOTOS Y ADJUNTOS =====
 function escHtml(s){
-  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  return String(s==null?'':s)
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;')
+    .replace(/'/g,'&#39;');
+}
+function escJsAttr(s){
+  return escHtml(
+    String(s==null?'':s)
+      .replace(/\\/g,'\\\\')
+      .replace(/'/g,"\\'")
+      .replace(/\r/g,'\\r')
+      .replace(/\n/g,'\\n')
+      .replace(/</g,'\\x3c')
+  );
+}
+const ALLOWED_MEDIA_HOSTS=['res.cloudinary.com'];
+function safeUrl(url){
+  if(typeof url!=='string')return '';
+  var trimmed=url.trim();
+  if(!trimmed)return '';
+  try{
+    var u=new URL(trimmed);
+    if(u.protocol!=='https:')return '';
+    if(ALLOWED_MEDIA_HOSTS.indexOf(u.hostname.toLowerCase())<0)return '';
+    return u.href;
+  }catch(e){
+    return '';
+  }
 }
 function normalizarAdjunto(item,idx,otNum){
   var prefix=(otNum||'OT')+'_'+(idx+1);
   if(typeof item==='string'){
-    var url=item;
+    var url=safeUrl(item);
     var cleanUrl=url.split('?')[0];
     var isPdf=/\.pdf$/i.test(cleanUrl)||url.indexOf('/raw/upload/')>=0;
     var extMatch=cleanUrl.match(/\.([a-z0-9]{2,5})$/i);
     var ext=isPdf?'.pdf':(extMatch?'.'+extMatch[1].toLowerCase():'.jpg');
     return{url:url,nombre:prefix+ext,tipo:isPdf?'pdf':'image'};
   }
-  var u=(item&&item.url)||'';
+  var u=safeUrl((item&&item.url)||'');
   var esPdf=(item&&item.tipo==='pdf')||/\.pdf$/i.test(u.split('?')[0])||u.indexOf('/raw/upload/')>=0;
   var nom=(item&&item.nombre)||(prefix+(esPdf?'.pdf':'.jpg'));
   return{url:u,nombre:nom,tipo:esPdf?'pdf':'image'};
@@ -1597,12 +1629,13 @@ async function handleFotos(event) {
         body: formData
       });
       var data = await res.json();
-      if (data.secure_url) {
-        fotosData.push({ url: data.secure_url, nombre: file.name, tipo: isPdf ? 'pdf' : 'image' });
+      var validSecureUrl = safeUrl(data.secure_url);
+      if (validSecureUrl) {
+        fotosData.push({ url: validSecureUrl, nombre: file.name, tipo: isPdf ? 'pdf' : 'image' });
         subidos++;
         renderFotos();
       } else {
-        throw new Error((data.error && data.error.message) || 'Sin secure_url en respuesta');
+        throw new Error((data.error && data.error.message) || 'Sin secure_url válida en respuesta');
       }
     } catch (error) {
       console.error(error);
@@ -1619,12 +1652,15 @@ function renderFotos(){
   grid.querySelectorAll('.foto-thumb').forEach(function(t){t.remove();});
   fotosData.forEach(function(item,i){
     var adj=normalizarAdjunto(item,i);
+    var url=safeUrl(adj.url);
     var div=document.createElement('div');
     div.className='foto-thumb';
-    if(adj.tipo==='pdf'){
+    if(!url){
+      div.innerHTML='<div class="foto-pdf-box" title="URL no permitida"><span class="pdf-ico">⚠️</span><span class="pdf-name">Bloqueado</span></div><button class="foto-del" onclick="eliminarFoto('+i+')">✕</button>';
+    } else if(adj.tipo==='pdf'){
       div.innerHTML='<div class="foto-pdf-box" title="'+escHtml(adj.nombre)+'"><span class="pdf-ico">📄</span><span class="pdf-name">'+escHtml(adj.nombre)+'</span></div><button class="foto-del" onclick="eliminarFoto('+i+')">✕</button>';
     } else {
-      div.innerHTML='<img src="'+escHtml(adj.url)+'" alt="'+escHtml(adj.nombre)+'"><button class="foto-del" onclick="eliminarFoto('+i+')">✕</button>';
+      div.innerHTML='<img src="'+escHtml(url)+'" alt="'+escHtml(adj.nombre)+'"><button class="foto-del" onclick="eliminarFoto('+i+')">✕</button>';
     }
     grid.insertBefore(div,grid.querySelector('.foto-add-btn'));
   });
@@ -1653,7 +1689,7 @@ function leerHon(id){
 function v(id){var el=document.getElementById(id);return el?el.value:'';}
 function n(id){return parseFloat(v(id))||0;}
 function cb(id){var el=document.getElementById('cb-'+id);return el&&el.checked;}
-function fmt(x){return x.toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function fmt(x){var num=Number(x);return(isFinite(num)?num:0).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2});}
 function fmtF(f){if(!f)return'—';if(f.indexOf('/')>=0)return f;var p=f.split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:f;}
 function badgeHtml(e){var s=ESTADOS[e]||ESTADOS.borrador;return'<span class="badge '+s.cls+'">'+s.label+'</span>';}
 function getOtAnticipoEstado(ot){
@@ -1985,26 +2021,27 @@ function renderLista(){
     var editable=ot.estado==='borrador'||ot.estado==='abierta'||ot.estado==='a-facturar';
     var vetCell='';
     if(ot.veterinario&&ot.veterinario2){
-      vetCell='<div>'+ot.veterinario+'</div><div style="font-size:11px;color:var(--text3)">Adj: '+ot.veterinario2+'</div>';
+      vetCell='<div>'+escHtml(ot.veterinario)+'</div><div style="font-size:11px;color:var(--text3)">Adj: '+escHtml(ot.veterinario2)+'</div>';
     } else if(ot.veterinario){
-      vetCell=ot.veterinario;
+      vetCell=escHtml(ot.veterinario);
     } else if(ot.veterinario2){
-      vetCell='<div style="font-size:11px;color:var(--text3)">Adj: '+ot.veterinario2+'</div>';
+      vetCell='<div style="font-size:11px;color:var(--text3)">Adj: '+escHtml(ot.veterinario2)+'</div>';
     } else {
       vetCell='—';
     }
+    var safeOtId=escJsAttr(ot.id);
     return'<tr>'+
-      '<td class="ot-num">'+ot.num+'</td>'+
-      '<td>'+(ot.establecimiento||ot.dueno||'—')+'</td>'+
-      '<td style="font-size:12px">'+(ot.cuit||'—')+'</td>'+
-      '<td>'+(ot.fecha?fmtF(ot.fecha):'—')+'</td>'+
-      '<td style="font-size:11px">'+getOtTipoLabel(ot)+'</td>'+
+      '<td class="ot-num">'+escHtml(ot.num)+'</td>'+
+      '<td>'+escHtml(ot.establecimiento||ot.dueno||'—')+'</td>'+
+      '<td style="font-size:12px">'+escHtml(ot.cuit||'—')+'</td>'+
+      '<td>'+(ot.fecha?escHtml(fmtF(ot.fecha)):'—')+'</td>'+
+      '<td style="font-size:11px">'+escHtml(getOtTipoLabel(ot))+'</td>'+
       '<td style="font-size:12px">'+vetCell+'</td>'+
       '<td>'+badgesEstadoOtHtml(ot)+'</td>'+
       '<td style="white-space:nowrap">'+
-        '<button class="link-btn" onclick="verDetalle(\''+ot.id+'\')">Ver</button>'+
-        (!elim&&editable?'<button class="link-btn" onclick="editarOT(\''+ot.id+'\')" style="margin-left:8px">Editar</button>':'')+
-        (!elim&&ot.estado!=='facturada'?'<button class="btn-icon" onclick="eliminarDesdeTabla(\''+ot.id+'\')" title="Eliminar" style="color:var(--red)">🗑</button>':'')+
+        '<button class="link-btn" onclick="verDetalle(\''+safeOtId+'\')">Ver</button>'+
+        (!elim&&editable?'<button class="link-btn" onclick="editarOT(\''+safeOtId+'\')" style="margin-left:8px">Editar</button>':'')+
+        (!elim&&ot.estado!=='facturada'?'<button class="btn-icon" onclick="eliminarDesdeTabla(\''+safeOtId+'\')" title="Eliminar" style="color:var(--red)">🗑</button>':'')+
       '</td></tr>';
   }).join('');
 }
@@ -2037,9 +2074,9 @@ function verDetalle(id){
     }
     var cant=s.cantFacturada!=null?s.cantFacturada:(s.cantidad!=null?s.cantidad:(h.totalPajuelas!=null?h.totalPajuelas:(torosPaj!=null?torosPaj:(s.transferidos!=null?s.transferidos:(s.embriones||'')))));
     var srvTipoLbl=s.tipoLabel||(s.tipo&&TIPOS[s.tipo])||'';
-    var tipoTag=(multiTipo&&srvTipoLbl&&srvTipoLbl!==s.nombre)?' <span style="font-weight:500;font-size:11px;color:var(--text3)">('+srvTipoLbl+')</span>':'';
+    var tipoTag=(multiTipo&&srvTipoLbl&&srvTipoLbl!==s.nombre)?' <span style="font-weight:500;font-size:11px;color:var(--text3)">('+escHtml(srvTipoLbl)+')</span>':'';
     var torosHtml=(s.toros&&s.toros.length)?s.toros.map(function(t){
-      return'<div class="srv-item-row" style="padding-left:8px;color:var(--text3)"><span>🐂 '+(t.nombre||'Sin nombre')+'</span><span>'+(t.pajuelas||0)+' paj.</span></div>';
+      return'<div class="srv-item-row" style="padding-left:8px;color:var(--text3)"><span>🐂 '+escHtml(t.nombre||'Sin nombre')+'</span><span>'+escHtml(t.pajuelas||0)+' paj.</span></div>';
     }).join(''):'';
     var ant=s.anticipo;
     var tieneAnt=ant&&(ant.estado==='a-facturar'||ant.estado==='facturado'||(ant.honorario&&ant.honorario.total>0));
@@ -2054,47 +2091,56 @@ function verDetalle(id){
       antBlockHtml=
         '<div style="margin:6px 0;padding:8px 10px;background:#FFFDF6;border:1px solid #e6d39c;border-radius:6px">'+
           '<div class="srv-item-row" style="font-weight:700;color:var(--amber-dark)"><span>💳 Anticipo 25%</span><span>'+anticipoBadgeHtml(ant.estado)+'</span></div>'+
-          '<div class="srv-item-row"><span>Embriones transferidos</span><span>'+(s.transferidos||0)+'</span></div>'+
-          '<div class="srv-item-row"><span>Preñeces estimadas / anticipadas</span><span>'+(ant.prenecesEstimadas||0)+' est. · <strong>'+antN+' anticipadas</strong></span></div>'+
-          '<div class="srv-item-row" style="font-weight:700"><span>Honorario anticipo '+(antHonDesc?'('+antHonDesc+')':'')+'</span><span style="color:var(--amber-dark)">$ '+fmt(ha.total||0)+'</span></div>'+
+          '<div class="srv-item-row"><span>Embriones transferidos</span><span>'+escHtml(s.transferidos||0)+'</span></div>'+
+          '<div class="srv-item-row"><span>Preñeces estimadas / anticipadas</span><span>'+escHtml(ant.prenecesEstimadas||0)+' est. · <strong>'+antN+' anticipadas</strong></span></div>'+
+          '<div class="srv-item-row" style="font-weight:700"><span>Honorario anticipo '+(antHonDesc?'('+escHtml(antHonDesc)+')':'')+'</span><span style="color:var(--amber-dark)">$ '+fmt(ha.total||0)+'</span></div>'+
         '</div>'+
         '<div class="srv-item-row"><span>Preñeces confirmadas</span><span>'+confN+'</span></div>'+
         '<div class="srv-item-row"><span>Preñeces restantes (confirmadas − anticipadas)</span><span><strong>'+restN+'</strong></span></div>'+
         (warnMenor?'<div class="anticipo-warn visible" style="margin:6px 0">⚠️ Preñeces confirmadas ('+confN+') menores a anticipadas ('+antN+'). Saldo restante en $ 0,00 — revisar ajuste.</div>':'');
     }
-    return'<div class="srv-item"><div class="srv-item-nombre">'+s.nombre+tipoTag+'</div>'+
-      (!tieneAnt&&cant>0?'<div class="srv-item-row"><span>'+(s.toros&&s.toros.length?'Total pajuelas':'Cantidad')+'</span><span>'+cant+'</span></div>':'')+
+    return'<div class="srv-item"><div class="srv-item-nombre">'+escHtml(s.nombre)+tipoTag+'</div>'+
+      (!tieneAnt&&cant>0?'<div class="srv-item-row"><span>'+(s.toros&&s.toros.length?'Total pajuelas':'Cantidad')+'</span><span>'+escHtml(cant)+'</span></div>':'')+
       torosHtml+
-      (!tieneAnt&&s.baseFacturacion?'<div class="srv-item-row"><span>Base</span><span>Por '+(s.baseFacturacion==='prenez'?'preñez ('+s.cantFacturada+')':'transferencia ('+s.cantFacturada+')')+'</span></div>':'')+
+      (!tieneAnt&&s.baseFacturacion?'<div class="srv-item-row"><span>Base</span><span>Por '+(s.baseFacturacion==='prenez'?'preñez ('+escHtml(s.cantFacturada)+')':'transferencia ('+escHtml(s.cantFacturada)+')')+'</span></div>':'')+
       antBlockHtml+
-      ((h.total>0||tieneAnt)?'<div class="srv-item-row" style="font-weight:700;margin-top:4px"><span>'+(tieneAnt?'Honorario restante ':'Honorario ')+(honDesc?'('+honDesc+')':'')+'</span><span style="color:var(--green)">$ '+fmt(h.total||0)+'</span></div>':'')+
+      ((h.total>0||tieneAnt)?'<div class="srv-item-row" style="font-weight:700;margin-top:4px"><span>'+(tieneAnt?'Honorario restante ':'Honorario ')+(honDesc?'('+escHtml(honDesc)+')':'')+'</span><span style="color:var(--green)">$ '+fmt(h.total||0)+'</span></div>':'')+
     '</div>';
   }).join('')||'<div style="color:var(--text3);font-size:13px">Sin servicios</div>';
 
   var viatsHtml=(ot.viaticos||[]).map(function(vt){
     return'<div class="srv-item"'+(vt.facturado?' style="opacity:.5"':'')+'>'+
       (vt.facturado?'<div class="viatico-facturado-badge">📤 Facturado</div>':'')+
-      '<div class="srv-item-row"><span>Vet.</span><span>'+(vt.vet||'—')+'</span></div>'+
-      '<div class="srv-item-row"><span>Móvil de</span><span>'+(vt.movil||'—')+'</span></div>'+
-      (vt.fecha?'<div class="srv-item-row"><span>Fecha</span><span>'+fmtF(vt.fecha)+'</span></div>':'')+
-      '<div class="srv-item-row"><span>Km</span><span>'+(vt.km||0)+' km</span></div>'+
+      '<div class="srv-item-row"><span>Vet.</span><span>'+escHtml(vt.vet||'—')+'</span></div>'+
+      '<div class="srv-item-row"><span>Móvil de</span><span>'+escHtml(vt.movil||'—')+'</span></div>'+
+      (vt.fecha?'<div class="srv-item-row"><span>Fecha</span><span>'+escHtml(fmtF(vt.fecha))+'</span></div>':'')+
+      '<div class="srv-item-row"><span>Km</span><span>'+escHtml(vt.km||0)+' km</span></div>'+
       '<div class="srv-item-row" style="font-weight:700"><span>Total</span><span style="color:var(--green)">$ '+fmt(vt.total||0)+'</span></div>'+
     '</div>';
   }).join('')||'<div style="color:var(--text3);font-size:13px">Sin viáticos</div>';
 
+  var safeOtId=escJsAttr(ot.id);
+  var safeIdParam=escJsAttr(id);
   var fotosHtml=(ot.fotos&&ot.fotos.length)?
     '<div class="adjuntos-grid">'+ot.fotos.map(function(item,i){
       var adj=normalizarAdjunto(item,i,ot.num);
+      var url=safeUrl(adj.url);
+      if(!url){
+        return'<div class="adj-card">'+
+          '<div class="adj-preview" title="URL no permitida"><div class="foto-pdf-box"><span class="pdf-ico">⚠️</span><span style="font-size:11px;font-weight:700">Bloqueado</span></div></div>'+
+          '<div class="adj-info"><div class="adj-name" title="'+escHtml(adj.nombre)+'">'+escHtml(adj.nombre)+'</div></div>'+
+        '</div>';
+      }
       var preview=adj.tipo==='pdf'
         ?'<div class="foto-pdf-box"><span class="pdf-ico">📄</span><span style="font-size:11px;font-weight:700">PDF</span></div>'
-        :'<img src="'+escHtml(adj.url)+'" alt="'+escHtml(adj.nombre)+'">';
+        :'<img src="'+escHtml(url)+'" alt="'+escHtml(adj.nombre)+'">';
       return'<div class="adj-card">'+
-        '<div class="adj-preview" onclick="verFoto(\''+id+'\','+i+')" title="Ver '+escHtml(adj.nombre)+'">'+preview+'</div>'+
+        '<div class="adj-preview" onclick="verFoto(\''+safeIdParam+'\','+i+')" title="Ver '+escHtml(adj.nombre)+'">'+preview+'</div>'+
         '<div class="adj-info">'+
           '<div class="adj-name" title="'+escHtml(adj.nombre)+'">'+escHtml(adj.nombre)+'</div>'+
           '<div class="adj-actions">'+
-            '<button class="btn btn-secondary btn-sm" onclick="verFoto(\''+id+'\','+i+')">👁 Ver</button>'+
-            '<button class="btn btn-primary btn-sm" onclick="descargarAdjunto(\''+id+'\','+i+')">⬇ Descargar</button>'+
+            '<button class="btn btn-secondary btn-sm" onclick="verFoto(\''+safeIdParam+'\','+i+')">👁 Ver</button>'+
+            '<button class="btn btn-primary btn-sm" onclick="descargarAdjunto(\''+safeIdParam+'\','+i+')">⬇ Descargar</button>'+
           '</div>'+
         '</div>'+
       '</div>';
@@ -2107,13 +2153,13 @@ function verDetalle(id){
     facturada:[],eliminada:[]
   };
   var flowBtns=(flows[ot.estado]||[]).map(function(f){
-    return'<button class="btn btn-secondary btn-sm" onclick="cambiarEstado(\''+ot.id+'\',\''+f.e+'\')">'+f.l+'</button>';
+    return'<button class="btn btn-secondary btn-sm" onclick="cambiarEstado(\''+safeOtId+'\',\''+f.e+'\')">'+f.l+'</button>';
   }).join('');
   var antEstadoOt=getOtAnticipoEstado(ot);
   var antFactBtn=(!elim&&antEstadoOt==='a-facturar')?
-    '<button class="btn btn-primary btn-sm" onclick="marcarAnticipoFacturado(\''+ot.id+'\')">✓ Marcar anticipo 25% como facturado</button>':'';
+    '<button class="btn btn-primary btn-sm" onclick="marcarAnticipoFacturado(\''+safeOtId+'\')">✓ Marcar anticipo 25% como facturado</button>':'';
   var elimBtn=(!elim&&ot.estado!=='facturada')?
-    '<button class="btn btn-danger btn-sm" onclick="confirmarEliminar(\''+ot.id+'\')">🗑 Marcar eliminada</button>':'';
+    '<button class="btn btn-danger btn-sm" onclick="confirmarEliminar(\''+safeOtId+'\')">🗑 Marcar eliminada</button>':'';
 
   var totAntOt=(ot.servicios||[]).reduce(function(acc,s){return acc+((s.anticipo&&s.anticipo.estado!=='ninguno'&&s.anticipo.honorario)?(s.anticipo.honorario.total||0):0);},0);
   var totRestOt=(ot.servicios||[]).reduce(function(acc,s){return acc+(s.honorario?(s.honorario.total||0):0);},0);
@@ -2137,7 +2183,7 @@ function verDetalle(id){
       if(nc.concepto==='desglosado')det+=' (Hon: $'+fmt(nc.montoHon||0)+' / Viat: $'+fmt(nc.montoViat||0)+')';
       return'<div class="nc-item">'+
         '<div class="srv-item-row" style="font-weight:700;color:var(--red)"><span>'+escHtml(nc.num)+(nc.nroComprobante?' · '+escHtml(nc.nroComprobante):'')+'</span><span>-$ '+fmt(nc.monto||0)+'</span></div>'+
-        '<div class="srv-item-row"><span>Fecha: '+fmtF(nc.fecha)+' · '+escHtml(det)+'</span></div>'+
+        '<div class="srv-item-row"><span>Fecha: '+escHtml(fmtF(nc.fecha))+' · '+escHtml(det)+'</span></div>'+
         '<div class="srv-item-row"><span>Motivo: '+escHtml(nc.motivo||'—')+'</span></div>'+
       '</div>';
     }).join('');
@@ -2152,20 +2198,20 @@ function verDetalle(id){
   document.getElementById('detalle-container').innerHTML=
     '<div style="display:flex;align-items:center;gap:10px;margin-bottom:1rem;flex-wrap:wrap">'+
     '<button class="btn btn-secondary btn-sm" onclick="showPage(\'lista\')">← Volver</button>'+
-    '<div style="font-size:15px;font-weight:700;flex:1">'+ot.num+' — '+(ot.establecimiento||ot.dueno||'Sin nombre')+'</div>'+
+    '<div style="font-size:15px;font-weight:700;flex:1">'+escHtml(ot.num)+' — '+escHtml(ot.establecimiento||ot.dueno||'Sin nombre')+'</div>'+
     badgesEstadoOtHtml(ot)+'</div>'+
     '<div class="card"><div class="card-title">📋 Datos generales</div>'+
     '<div class="detail-grid">'+
-    '<div class="detail-field"><div class="dl">Establecimiento</div><div class="dv">'+(ot.establecimiento||'—')+'</div></div>'+
-    '<div class="detail-field"><div class="dl">Dueño</div><div class="dv">'+(ot.dueno||'—')+'</div></div>'+
-    '<div class="detail-field"><div class="dl">CUIT</div><div class="dv">'+(ot.cuit||'—')+'</div></div>'+
-    '<div class="detail-field"><div class="dl">Contacto</div><div class="dv">'+(ot.contacto||'—')+'</div></div>'+
-    '<div class="detail-field"><div class="dl">Fecha</div><div class="dv">'+fmtF(ot.fecha)+'</div></div>'+
-    '<div class="detail-field"><div class="dl">Veterinario</div><div class="dv">'+(ot.veterinario||'—')+'</div></div>'+
-    '<div class="detail-field"><div class="dl">Veterinario adjunto</div><div class="dv">'+(ot.veterinario2||'—')+'</div></div>'+
-    '<div class="detail-field"><div class="dl">Tipo</div><div class="dv">'+getOtTipoLabel(ot)+'</div></div>'+
+    '<div class="detail-field"><div class="dl">Establecimiento</div><div class="dv">'+escHtml(ot.establecimiento||'—')+'</div></div>'+
+    '<div class="detail-field"><div class="dl">Dueño</div><div class="dv">'+escHtml(ot.dueno||'—')+'</div></div>'+
+    '<div class="detail-field"><div class="dl">CUIT</div><div class="dv">'+escHtml(ot.cuit||'—')+'</div></div>'+
+    '<div class="detail-field"><div class="dl">Contacto</div><div class="dv">'+escHtml(ot.contacto||'—')+'</div></div>'+
+    '<div class="detail-field"><div class="dl">Fecha</div><div class="dv">'+escHtml(fmtF(ot.fecha))+'</div></div>'+
+    '<div class="detail-field"><div class="dl">Veterinario</div><div class="dv">'+escHtml(ot.veterinario||'—')+'</div></div>'+
+    '<div class="detail-field"><div class="dl">Veterinario adjunto</div><div class="dv">'+escHtml(ot.veterinario2||'—')+'</div></div>'+
+    '<div class="detail-field"><div class="dl">Tipo</div><div class="dv">'+escHtml(getOtTipoLabel(ot))+'</div></div>'+
     '<div class="detail-field"><div class="dl">Creada</div><div class="dv">'+new Date(ot.creado).toLocaleDateString('es-AR')+'</div></div>'+
-    '</div>'+(ot.obs?'<div style="padding:10px;background:var(--bg);border-radius:var(--radius);font-size:13px;margin-top:8px"><strong>Obs:</strong> '+ot.obs+'</div>':'')+
+    '</div>'+(ot.obs?'<div style="padding:10px;background:var(--bg);border-radius:var(--radius);font-size:13px;margin-top:8px"><strong>Obs:</strong> '+escHtml(ot.obs)+'</div>':'')+
     '</div>'+
     '<div class="card"><div class="card-title">🔬 Servicios</div>'+srvHtml+totalHonBoxHtml+'</div>'+
     '<div class="card"><div class="card-title">🚗 Viáticos</div>'+viatsHtml+
@@ -2175,11 +2221,11 @@ function verDetalle(id){
     (!elim?'<div class="card"><div class="card-title">⚙️ Cambiar estado</div>'+
     '<div class="flow-row">'+antFactBtn+(flowBtns||'<span style="font-size:13px;color:var(--text3)">Estado final</span>')+elimBtn+'</div></div>'+
     '<div style="display:flex;gap:8px;margin-top:1rem;flex-wrap:wrap">'+
-    (editable?'<button class="btn btn-secondary" onclick="editarOT(\''+ot.id+'\')">✏️ Editar</button>':'')+
-    '<button class="btn btn-secondary" onclick="imprimirOT(\''+ot.id+'\')">🖨 Imprimir</button>'+
+    (editable?'<button class="btn btn-secondary" onclick="editarOT(\''+safeOtId+'\')">✏️ Editar</button>':'')+
+    '<button class="btn btn-secondary" onclick="imprimirOT(\''+safeOtId+'\')">🖨 Imprimir</button>'+
     '</div>':'<div class="card"><div style="font-size:13px;color:var(--text2)">🗑 Orden eliminada — solo visualización.</div></div>'+
     '<div style="display:flex;gap:8px;margin-top:1rem;flex-wrap:wrap">'+
-    '<button class="btn btn-secondary" onclick="imprimirOT(\''+ot.id+'\')">🖨 Imprimir</button>'+
+    '<button class="btn btn-secondary" onclick="imprimirOT(\''+safeOtId+'\')">🖨 Imprimir</button>'+
     '</div>');
 
   showPage('detalle');
@@ -2189,20 +2235,27 @@ function verFoto(otId,idx){
   var ot=loadOTs().find(function(o){return o.id===otId;});
   if(!ot||!ot.fotos||!ot.fotos[idx])return;
   var adj=normalizarAdjunto(ot.fotos[idx],idx,ot.num);
+  var url=safeUrl(adj.url);
+  if(!url){toast('URL de adjunto no permitida');return;}
   if(adj.tipo==='pdf'){
-    window.open(adj.url,'_blank','noopener');
+    window.open(url,'_blank','noopener,noreferrer');
     return;
   }
   var win=window.open('','_blank');
-  win.document.write('<html><head><title>'+escHtml(adj.nombre)+'</title></head><body style="margin:0;background:#000;display:flex;align-items:center;justify-content:center;min-height:100vh"><img src="'+escHtml(adj.url)+'" style="max-width:100%;max-height:100vh"></body></html>');
+  if(!win){toast('Permití ventanas emergentes para ver la imagen');return;}
+  win.opener=null;
+  win.document.write('<html><head><title>'+escHtml(adj.nombre)+'</title></head><body style="margin:0;background:#000;display:flex;align-items:center;justify-content:center;min-height:100vh"><img src="'+escHtml(url)+'" style="max-width:100%;max-height:100vh"></body></html>');
+  win.document.close();
 }
 
 async function descargarAdjunto(otId,idx){
   var ot=loadOTs().find(function(o){return o.id===otId;});
   if(!ot||!ot.fotos||!ot.fotos[idx])return;
   var adj=normalizarAdjunto(ot.fotos[idx],idx,ot.num);
+  var url=safeUrl(adj.url);
+  if(!url){toast('URL de adjunto no permitida');return;}
   try{
-    var res=await fetch(adj.url);
+    var res=await fetch(url);
     if(!res.ok)throw new Error('HTTP '+res.status);
     var blob=await res.blob();
     var blobUrl=URL.createObjectURL(blob);
@@ -2214,13 +2267,14 @@ async function descargarAdjunto(otId,idx){
     setTimeout(function(){URL.revokeObjectURL(blobUrl);document.body.removeChild(a);},250);
   }catch(e){
     console.warn('Descarga via blob falló, usando fallback:',e);
-    var fallbackUrl=adj.url.indexOf('/upload/')>=0
-      ?adj.url.replace('/upload/','/upload/fl_attachment/')
-      :adj.url;
+    var fallbackUrl=safeUrl(url.indexOf('/upload/')>=0
+      ?url.replace('/upload/','/upload/fl_attachment/')
+      :url);
+    if(!fallbackUrl){toast('URL de adjunto no permitida');return;}
     var a2=document.createElement('a');
     a2.href=fallbackUrl;
     a2.target='_blank';
-    a2.rel='noopener';
+    a2.rel='noopener noreferrer';
     document.body.appendChild(a2);
     a2.click();
     document.body.removeChild(a2);
@@ -2231,10 +2285,13 @@ function cambiarEstado(id,estado){
   var ots=loadOTs();var ot=ots.find(function(o){return o.id===id;});
   if(!ot)return;
   var actualizado = new Date().toISOString();
-  ot.estado=estado;ot.actualizado=actualizado;
   db.collection('ordenes').doc(id).update({estado: estado, actualizado: actualizado}).then(function() {
+    ot.estado=estado;ot.actualizado=actualizado;
     toast('Estado: '+(ESTADOS[estado]?ESTADOS[estado].label:estado)+' ✓');
     verDetalle(id);
+  }).catch(function(e){
+    console.error(e);
+    toast('No se pudo actualizar el estado en Firebase');
   });
 }
 function marcarAnticipoFacturado(id){
@@ -2278,9 +2335,12 @@ function eliminarDesdeTabla(id){
   abrirModal('Eliminar '+ot.num,msg,function(){
     var ots2=loadOTs();var ot2=ots2.find(function(o){return o.id===id;});
     var actualizado = new Date().toISOString();
-    if(ot2){ot2.estado='eliminada';ot2.actualizado=actualizado;}
     db.collection('ordenes').doc(id).update({estado: 'eliminada', actualizado: actualizado}).then(function() {
+      if(ot2){ot2.estado='eliminada';ot2.actualizado=actualizado;}
       cerrarModal();toast('Orden eliminada');updateBadge();renderLista();
+    }).catch(function(e){
+      console.error(e);
+      toast('No se pudo actualizar el estado en Firebase');
     });
   });
 }
@@ -2495,9 +2555,9 @@ function imprimirOT(id){
       var antStLbl=ant.estado==='facturado'?'25% Facturado':'Anticipo a facturar';
       sumKgs(totKgsAnt,ha);
       totAntOt+=parseFloat(ha.total)||0;
-      var antSub='<div style="font-size:11px;color:#7A4F01;margin-top:2px">Anticipo 25% ('+antStLbl+') · Transf: '+(s.transferidos||0)+' · Est: '+(ant.prenecesEstimadas||0)+'</div>';
-      srvRows+='<tr style="background:#FFFDF6"><td>'+s.nombre+' — <strong>Anticipo 25%</strong>'+antSub+'</td><td style="text-align:center">'+antCant+'</td>'+
-        '<td style="font-size:11px;color:#555">'+fmtHonDesc(ha,antCant,null)+'</td>'+
+      var antSub='<div style="font-size:11px;color:#7A4F01;margin-top:2px">Anticipo 25% ('+antStLbl+') · Transf: '+escHtml(s.transferidos||0)+' · Est: '+escHtml(ant.prenecesEstimadas||0)+'</div>';
+      srvRows+='<tr style="background:#FFFDF6"><td>'+escHtml(s.nombre)+' — <strong>Anticipo 25%</strong>'+antSub+'</td><td style="text-align:center">'+antCant+'</td>'+
+        '<td style="font-size:11px;color:#555">'+escHtml(fmtHonDesc(ha,antCant,null))+'</td>'+
         '<td style="text-align:right;white-space:nowrap">'+(ha.total?'$ '+fmt(ha.total):'—')+'</td></tr>';
       var confN=parseFloat(s.preneces)||0;
       var restN=Math.max(0,confN-antCant);
@@ -2507,8 +2567,8 @@ function imprimirOT(id){
         totRestOt+=parseFloat(h.total)||0;
         var warnCierre=confN<antCant?'<div style="font-size:11px;color:#A32D2D;font-weight:700;margin-top:2px">⚠ Confirmadas ('+confN+') &lt; Anticipadas ('+antCant+') — Saldo $ 0,00 (revisar ajuste)</div>':'';
         var cierreSub='<div style="font-size:11px;color:#666;margin-top:2px">Confirmadas: '+confN+' − Anticipadas: '+antCant+' = Restantes: '+restN+'</div>'+warnCierre;
-        srvRows+='<tr><td>'+s.nombre+' — <strong>Saldo cierre</strong>'+cierreSub+'</td><td style="text-align:center">'+restN+'</td>'+
-          '<td style="font-size:11px;color:#555">'+fmtHonDesc(h,restN,null)+'</td>'+
+        srvRows+='<tr><td>'+escHtml(s.nombre)+' — <strong>Saldo cierre</strong>'+cierreSub+'</td><td style="text-align:center">'+restN+'</td>'+
+          '<td style="font-size:11px;color:#555">'+escHtml(fmtHonDesc(h,restN,null))+'</td>'+
           '<td style="text-align:right;white-space:nowrap">$ '+fmt(h.total||0)+'</td></tr>';
       }
       return;
@@ -2518,10 +2578,10 @@ function imprimirOT(id){
     sumKgs(totKgs,h);
     totRestOt+=parseFloat(h.total)||0;
     var baseSub=s.baseFacturacion?'<div style="font-size:11px;color:#666;margin-top:2px">Base: por '+(s.baseFacturacion==='prenez'?'preñez':'transferencia')+'</div>':'';
-    var torosSub=(s.toros&&s.toros.length)?'<div style="font-size:11px;color:#666;margin-top:2px">'+s.toros.map(function(t){return(t.nombre||'Sin nombre')+': '+(t.pajuelas||0)+' paj.';}).join(' · ')+'</div>':'';
-    var srvNombreHtml=s.nombre+((multiTipo&&srvTipoLbl&&srvTipoLbl!==s.nombre)?'<div style="font-size:11px;color:#888">'+srvTipoLbl+'</div>':'')+baseSub+torosSub;
-    srvRows+='<tr><td>'+srvNombreHtml+'</td><td style="text-align:center">'+cant+'</td>'+
-      '<td style="font-size:11px;color:#555">'+fmtHonDesc(h,cantNum,torosPaj)+'</td>'+
+    var torosSub=(s.toros&&s.toros.length)?'<div style="font-size:11px;color:#666;margin-top:2px">'+s.toros.map(function(t){return escHtml(t.nombre||'Sin nombre')+': '+escHtml(t.pajuelas||0)+' paj.';}).join(' · ')+'</div>':'';
+    var srvNombreHtml=escHtml(s.nombre)+((multiTipo&&srvTipoLbl&&srvTipoLbl!==s.nombre)?'<div style="font-size:11px;color:#888">'+escHtml(srvTipoLbl)+'</div>':'')+baseSub+torosSub;
+    srvRows+='<tr><td>'+srvNombreHtml+'</td><td style="text-align:center">'+escHtml(cant)+'</td>'+
+      '<td style="font-size:11px;color:#555">'+escHtml(fmtHonDesc(h,cantNum,torosPaj))+'</td>'+
       '<td style="text-align:right;white-space:nowrap">'+(h.total?'$ '+fmt(h.total):'—')+'</td></tr>';
   });
   var buildKgsHtml=function(labelPrefix,b){
@@ -2534,18 +2594,20 @@ function imprimirOT(id){
   var kgsResumenHtml=(totAntOt>0?buildKgsHtml('Anticipo ',totKgsAnt):'')+buildKgsHtml(totAntOt>0?'Saldo cierre ':'Total ',totKgs);
   var antHeaderTag=antEstadoOt==='facturado'?' · 25% FACTURADO':(antEstadoOt==='a-facturar'?' · ANTICIPO A FACTURAR':'');
   var win=window.open('','_blank');
-  var doc='<!DOCTYPE html><html><head><title>'+ot.num+'</title>';
+  if(!win){toast('Permití ventanas emergentes para imprimir');return;}
+  win.opener=null;
+  var doc='<!DOCTYPE html><html><head><title>'+escHtml(ot.num)+'</title>';
   doc+='<style>body{font-family:Arial,sans-serif;padding:36px;font-size:13px;color:#222}h1{font-size:20px;margin:0}table{width:100%;border-collapse:collapse;margin:12px 0}th{background:#f0f0f0;padding:7px 10px;text-align:left;font-size:11px;font-weight:700;border-bottom:2px solid #ccc;text-transform:uppercase}td{padding:7px 10px;border-bottom:1px solid #eee}.green{color:#1D9E75;font-weight:700}.gray{color:#888;font-size:12px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;margin:12px 0}.field .l{font-size:10px;font-weight:700;color:#888;text-transform:uppercase}.field .v{font-size:14px}</style></head><body>';
-  doc+='<div style="display:flex;justify-content:space-between;margin-bottom:20px"><div><h1>Tranquera Abierta</h1><div class="gray">Servicios veterinarios</div></div><div style="text-align:right"><div style="font-size:22px;font-weight:700" class="green">'+ot.num+'</div><div class="gray">OT · '+(ot.estado||'').toUpperCase()+antHeaderTag+'</div></div></div>';
+  doc+='<div style="display:flex;justify-content:space-between;margin-bottom:20px"><div><h1>Tranquera Abierta</h1><div class="gray">Servicios veterinarios</div></div><div style="text-align:right"><div style="font-size:22px;font-weight:700" class="green">'+escHtml(ot.num)+'</div><div class="gray">OT · '+escHtml((ot.estado||'').toUpperCase())+antHeaderTag+'</div></div></div>';
   doc+='<div class="grid">';
-  doc+='<div class="field"><div class="l">Establecimiento</div><div class="v">'+(ot.establecimiento||'—')+'</div></div>';
-  doc+='<div class="field"><div class="l">Dueño</div><div class="v">'+(ot.dueno||'—')+'</div></div>';
-  doc+='<div class="field"><div class="l">CUIT</div><div class="v">'+(ot.cuit||'—')+'</div></div>';
-  doc+='<div class="field"><div class="l">Contacto</div><div class="v">'+(ot.contacto||'—')+'</div></div>';
-  doc+='<div class="field"><div class="l">Fecha</div><div class="v">'+fmtF(ot.fecha)+'</div></div>';
-  doc+='<div class="field"><div class="l">Veterinario</div><div class="v">'+(ot.veterinario||'—')+'</div></div>';
-  doc+='<div class="field"><div class="l">Veterinario adjunto</div><div class="v">'+(ot.veterinario2||'—')+'</div></div>';
-  doc+='<div class="field"><div class="l">Tipo</div><div class="v">'+getOtTipoLabel(ot)+'</div></div>';
+  doc+='<div class="field"><div class="l">Establecimiento</div><div class="v">'+escHtml(ot.establecimiento||'—')+'</div></div>';
+  doc+='<div class="field"><div class="l">Dueño</div><div class="v">'+escHtml(ot.dueno||'—')+'</div></div>';
+  doc+='<div class="field"><div class="l">CUIT</div><div class="v">'+escHtml(ot.cuit||'—')+'</div></div>';
+  doc+='<div class="field"><div class="l">Contacto</div><div class="v">'+escHtml(ot.contacto||'—')+'</div></div>';
+  doc+='<div class="field"><div class="l">Fecha</div><div class="v">'+escHtml(fmtF(ot.fecha))+'</div></div>';
+  doc+='<div class="field"><div class="l">Veterinario</div><div class="v">'+escHtml(ot.veterinario||'—')+'</div></div>';
+  doc+='<div class="field"><div class="l">Veterinario adjunto</div><div class="v">'+escHtml(ot.veterinario2||'—')+'</div></div>';
+  doc+='<div class="field"><div class="l">Tipo</div><div class="v">'+escHtml(getOtTipoLabel(ot))+'</div></div>';
   doc+='</div>';
   doc+='<table><thead><tr><th>Servicio</th><th style="text-align:center">Cantidad</th><th>Detalle</th><th style="text-align:right">Honorario</th></tr></thead><tbody>'+srvRows+'</tbody></table>';
   doc+=kgsResumenHtml;
@@ -2560,7 +2622,7 @@ function imprimirOT(id){
   if(viatsNoFact.length){
     doc+='<div style="margin-top:12px"><strong>Viáticos:</strong></div><table><thead><tr><th>Vet.</th><th>Móvil de</th><th>Fecha</th><th>Km</th><th style="text-align:right">Total</th></tr></thead><tbody>';
     viatsNoFact.forEach(function(vt){
-      doc+='<tr><td>'+(vt.vet||'—')+'</td><td>'+(vt.movil||'—')+'</td><td>'+(vt.fecha?fmtF(vt.fecha):'—')+'</td><td>'+(vt.km||0)+'</td><td style="text-align:right">$ '+fmt(vt.total||0)+'</td></tr>';
+      doc+='<tr><td>'+escHtml(vt.vet||'—')+'</td><td>'+escHtml(vt.movil||'—')+'</td><td>'+(vt.fecha?escHtml(fmtF(vt.fecha)):'—')+'</td><td>'+escHtml(vt.km||0)+'</td><td style="text-align:right">$ '+fmt(vt.total||0)+'</td></tr>';
     });
     doc+='</tbody></table><div style="text-align:right;font-size:14px">Total viáticos: $ '+fmt(ot.totalViats||0)+'</div>';
   }
@@ -2571,13 +2633,13 @@ function imprimirOT(id){
     doc+='<div style="margin-top:14px;color:#A32D2D"><strong>Notas de crédito aplicadas:</strong></div><table><thead><tr><th>N° NC</th><th>Fecha</th><th>Detalle</th><th>Motivo</th><th style="text-align:right">Monto</th></tr></thead><tbody>';
     ncsPrint.forEach(function(nc){
       var detP=ncConceptoLabel(nc.concepto)+(nc.concepto==='desglosado'?' (H: $'+fmt(nc.montoHon||0)+' / V: $'+fmt(nc.montoViat||0)+')':'');
-      doc+='<tr><td>'+escHtml(nc.num)+(nc.nroComprobante?' ('+escHtml(nc.nroComprobante)+')':'')+'</td><td>'+fmtF(nc.fecha)+'</td><td>'+escHtml(detP)+'</td><td>'+escHtml(nc.motivo||'—')+'</td><td style="text-align:right;color:#A32D2D;font-weight:700">-$ '+fmt(nc.monto||0)+'</td></tr>';
+      doc+='<tr><td>'+escHtml(nc.num)+(nc.nroComprobante?' ('+escHtml(nc.nroComprobante)+')':'')+'</td><td>'+escHtml(fmtF(nc.fecha))+'</td><td>'+escHtml(detP)+'</td><td>'+escHtml(nc.motivo||'—')+'</td><td style="text-align:right;color:#A32D2D;font-weight:700">-$ '+fmt(nc.monto||0)+'</td></tr>';
     });
     doc+='</tbody></table>';
     doc+='<div style="text-align:right;font-size:14px;color:#A32D2D">Total notas de crédito: <strong>-$ '+fmt(totNcP)+'</strong></div>';
     doc+='<div style="text-align:right;font-size:16px;color:#185FA5;margin-top:3px">Total neto facturado: <strong>$ '+fmt(netoP)+'</strong></div>';
   }
-  if(ot.obs)doc+='<div style="margin-top:16px;padding:10px;background:#f7f7f5;border-radius:6px"><strong>Obs:</strong> '+ot.obs+'</div>';
+  if(ot.obs)doc+='<div style="margin-top:16px;padding:10px;background:#f7f7f5;border-radius:6px"><strong>Obs:</strong> '+escHtml(ot.obs)+'</div>';
   doc+='<div style="margin-top:24px;font-size:10px;color:#aaa;border-top:1px solid #eee;padding-top:10px">Generado '+new Date().toLocaleString('es-AR')+'</div>';
   doc+='<scr'+'ipt>window.print()<'+'/scr'+'ipt></body></html>';
   win.document.write(doc);win.document.close();
@@ -2720,7 +2782,7 @@ function exportarExcel(){
 
 // ===== MOTOR XLSX NATIVO =====
 function generarXLSX(hojas,filename){
-  var x=function(val){return String(val==null?'':val).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');};
+  var x=function(val){return String(val==null?'':val).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');};
   var col=function(n){var s='';while(n>0){var r=(n-1)%26;s=String.fromCharCode(65+r)+s;n=Math.floor((n-1)/26);}return s;};
   function sheetXml(datos){
     var xml='<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>';
@@ -2846,7 +2908,7 @@ function populateNcOtSelect(){
       var cli=ot.establecimiento||ot.dueno||'Sin nombre';
       var totF=getOtTotalFacturado(ot);
       var tag=ot.estado==='facturada'?'Facturada':'Parcial fact.';
-      return'<option value="'+ot.id+'">'+escHtml(ot.num+' — '+cli+' ('+tag+' · $ '+fmt(totF)+')')+'</option>';
+      return'<option value="'+escHtml(ot.id)+'">'+escHtml(ot.num+' — '+cli+' ('+tag+' · $ '+fmt(totF)+')')+'</option>';
     }).join('');
   sel.value=cur;
 }
@@ -3025,16 +3087,16 @@ function renderNotasCredito(){
     var det=ncConceptoLabel(nc.concepto);
     if(nc.concepto==='desglosado')det+=' (H: $'+fmt(nc.montoHon||0)+' / V: $'+fmt(nc.montoViat||0)+')';
     var numHtml='<strong>'+escHtml(nc.num)+'</strong>'+(nc.nroComprobante?'<div style="font-size:10px;color:var(--text3)">'+escHtml(nc.nroComprobante)+'</div>':'')+(anulada?'<div><span class="badge badge-eliminada" style="font-size:10px;padding:2px 6px">Anulada</span></div>':'');
-    var otCell=nc.otId?'<button class="link-btn" onclick="verDetalle(\''+nc.otId+'\')">'+escHtml(nc.otNum||'Ver OT')+'</button>':'<span style="color:var(--text3);font-size:11px">Sin OT</span>';
+    var otCell=nc.otId?'<button class="link-btn" onclick="verDetalle(\''+escJsAttr(nc.otId)+'\')">'+escHtml(nc.otNum||'Ver OT')+'</button>':'<span style="color:var(--text3);font-size:11px">Sin OT</span>';
     return'<tr class="'+(anulada?'nc-row-anulada':'')+'">'+
       '<td>'+numHtml+'</td>'+
-      '<td>'+fmtF(nc.fecha)+'</td>'+
+      '<td>'+escHtml(fmtF(nc.fecha))+'</td>'+
       '<td>'+otCell+'</td>'+
       '<td>'+escHtml(cli)+(nc.cuit?'<div style="font-size:10px;color:var(--text3)">'+escHtml(nc.cuit)+'</div>':'')+'</td>'+
       '<td style="font-size:11px">'+escHtml(det)+'</td>'+
       '<td style="font-size:12px">'+escHtml(nc.motivo||'')+'</td>'+
       '<td style="text-align:right;white-space:nowrap" class="nc-neg">-$ '+fmt(nc.monto||0)+'</td>'+
-      '<td style="white-space:nowrap">'+(!anulada&&esAdmin()?'<button class="btn btn-danger btn-sm" onclick="anularNC(\''+nc.id+'\')">Anular</button>':'—')+'</td>'+
+      '<td style="white-space:nowrap">'+(!anulada&&esAdmin()?'<button class="btn btn-danger btn-sm" onclick="anularNC(\''+escJsAttr(nc.id)+'\')">Anular</button>':'—')+'</td>'+
     '</tr>';
   }).join('');
   if(bar&&totEl){
