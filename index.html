@@ -70,7 +70,7 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
 .servicio-bloque{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-lg);padding:.9rem;margin-bottom:8px}
 .srv-bloque-header{font-size:12px;font-weight:700;color:var(--green-dark);text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:6px}
 .cb-row{display:flex;align-items:center;gap:9px;margin-bottom:6px;padding:4px 0}
-.cb-row input[type=checkbox]{width:18px;height:18px;accent-color:var(--green);cursor:pointer;flex-shrink:0}
+.cb-row input[type=checkbox]{-webkit-appearance:checkbox;appearance:checkbox;width:18px;height:18px;padding:0;accent-color:var(--green);cursor:pointer;flex-shrink:0}
 .cb-label{font-size:14px;font-weight:600;cursor:pointer;user-select:none}
 .servicio-campos{display:none;margin-top:8px;padding:10px 12px;background:var(--white);border-radius:var(--radius);border-left:3px solid var(--green)}
 .servicio-campos.visible{display:block}
@@ -919,18 +919,26 @@ function loadNCs(){ return DB_NCS; }
 
 async function initFirebase() {
   try {
+    const cfgDoc = await db.collection('configuracion').doc('general').get();
+    if (cfgDoc.exists) {
+      DB_CFG = cfgDoc.data();
+    }
     const vetDoc = await db.collection('veterinarios').doc('lista').get();
     if (vetDoc.exists && vetDoc.data().nombres) {
       DB_VETS = vetDoc.data().nombres;
     }
     populateVetSelects();
+    loadNaftaRef();
+    var inmagRef = Number(DB_CFG.inmag) || 0;
+    HON_STD.forEach(function(id){
+      var radio = document.querySelector('input[name="htp-'+id+'"]:checked');
+      if (!radio) {
+        var pf = document.getElementById('lbl-pref-'+id);
+        if (pf) pf.textContent = '(ref: $'+inmagRef.toLocaleString('es-AR')+')';
+      }
+    });
 
     if (puedeVerOrdenes()) {
-      const cfgDoc = await db.collection('configuracion').doc('general').get();
-      if (cfgDoc.exists) {
-        DB_CFG = cfgDoc.data();
-      }
-      loadNaftaRef();
       const otSnapshot = await db.collection('ordenes').get();
       DB_OTS = [];
       otSnapshot.forEach(function(doc) {
@@ -953,8 +961,6 @@ async function initFirebase() {
         renderLista();
       }
     } else {
-      DB_CFG = {inmag:0, vacabuena:0, nafta:0};
-      loadNaftaRef();
       DB_OTS = [];
       DB_NCS = [];
     }
@@ -1976,7 +1982,7 @@ function loadNaftaRef(){
       var el=document.getElementById('viat-nafta-'+i);
       if(el&&!el.value)el.value=cfg.nafta;
       var rl=document.getElementById('viat-ref-lbl-'+i);
-      if(rl&&!rl.textContent)rl.textContent='(ref: $'+cfg.nafta+')';
+      if(rl)rl.textContent='(ref: $'+cfg.nafta+')';
     }
   }
 }
@@ -1988,7 +1994,7 @@ addViatico(); // viático inicial
 // ===== LISTA =====
 function filtrar(f,btn){
   currentFilter=f;
-  document.querySelectorAll('.filter-pill').forEach(function(p){p.classList.remove('active');});
+  document.querySelectorAll('#page-lista .filter-pill').forEach(function(p){p.classList.remove('active');});
   btn.classList.add('active');
   renderLista();
 }
