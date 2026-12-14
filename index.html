@@ -889,8 +889,27 @@ let DB_NCS = [];
 let ncModo = 'ot';
 let ncFiltroEstado = 'activa';
 
-// Hook preparado para la spec de roles (Administración)
-function esAdmin(){ return true; }
+// ===== ROLES =====
+const ROLES_VALIDOS = ['administracion', 'veterinario-socio', 'veterinario'];
+let CURRENT_ROLE = null;
+let savingOT = false;
+
+function esAdmin(){ return CURRENT_ROLE === 'administracion'; }
+function esSocio(){ return CURRENT_ROLE === 'veterinario-socio'; }
+function esVet(){ return CURRENT_ROLE === 'veterinario'; }
+function puedeVerOrdenes(){ return esAdmin() || esSocio(); }
+
+function aplicarRolUI(){
+  var navLista = document.getElementById('nav-lista');
+  var navConfig = document.getElementById('nav-config');
+  if (navLista) navLista.style.display = puedeVerOrdenes() ? '' : 'none';
+  if (navConfig) navConfig.style.display = esAdmin() ? '' : 'none';
+  var activePage = document.querySelector('.page.active');
+  var activeId = activePage ? activePage.id.replace('page-', '') : 'nueva';
+  if ((activeId === 'config' && !esAdmin()) || ((activeId === 'lista' || activeId === 'detalle') && !puedeVerOrdenes())) {
+    showPage('nueva');
+  }
+}
 
 function loadOTs(){ return DB_OTS; }
 function loadCfg(){ return DB_CFG; }
@@ -907,37 +926,39 @@ async function initFirebase() {
     if (vetDoc.exists && vetDoc.data().nombres) {
       DB_VETS = vetDoc.data().nombres;
     }
-    const otSnapshot = await db.collection('ordenes').get();
-    DB_OTS = [];
-    otSnapshot.forEach(function(doc) {
-      DB_OTS.push(doc.data());
-    });
-    const ncSnapshot = await db.collection('notas_credito').get();
-    DB_NCS = [];
-    ncSnapshot.forEach(function(doc) {
-      DB_NCS.push(doc.data());
-    });
     populateVetSelects();
     loadNaftaRef();
-    renderConfig();
-    renderVets();
-    populateNcOtSelect();
-    renderNotasCredito();
-    updateBadge();
-    var listaActive = document.getElementById('page-lista') && document.getElementById('page-lista').classList.contains('active');
-    if (listaActive) {
-      renderLista();
+
+    if (puedeVerOrdenes()) {
+      const otSnapshot = await db.collection('ordenes').get();
+      DB_OTS = [];
+      otSnapshot.forEach(function(doc) {
+        DB_OTS.push(doc.data());
+      });
+      const ncSnapshot = await db.collection('notas_credito').get();
+      DB_NCS = [];
+      ncSnapshot.forEach(function(doc) {
+        DB_NCS.push(doc.data());
+      });
+      if (esAdmin()) {
+        renderConfig();
+        renderVets();
+        populateNcOtSelect();
+        renderNotasCredito();
+      }
+      updateBadge();
+      var listaActive = document.getElementById('page-lista') && document.getElementById('page-lista').classList.contains('active');
+      if (listaActive) {
+        renderLista();
+      }
+    } else {
+      DB_OTS = [];
+      DB_NCS = [];
     }
   } catch (e) {
     console.error("Error inicializando Firebase:", e);
     toast('Error cargando datos de la nube');
   }
-}
-function nextNum(){
-  var ots=loadOTs();
-  if(!ots.length)return'OT-001';
-  var m=Math.max.apply(null,ots.map(function(o){return parseInt((o.num||'OT-0').replace('OT-',''))||0;}));
-  return'OT-'+String(m+1).padStart(3,'0');
 }
 
 // ===== VET SELECTS =====
@@ -978,6 +999,7 @@ function renderVets(){
   }).join('');
 }
 function addVet(){
+  if(!esAdmin()){toast('Solo Administración puede gestionar veterinarios');return;}
   var input=document.getElementById('nuevo-vet');
   var nombre=input.value.trim();
   if(!nombre){toast('Ingresá el nombre');return;}
@@ -995,6 +1017,7 @@ function addVet(){
   });
 }
 function removeVet(idx){
+  if(!esAdmin()){toast('Solo Administración puede gestionar veterinarios');return;}
   var vets=loadVets();
   var nombre=vets[idx];
   abrirModal('¿Eliminar veterinario?','Se eliminará "'+nombre+'" de la lista.',function(){
@@ -1011,6 +1034,8 @@ function removeVet(idx){
 
 // ===== NAV — fix iOS =====
 function showPage(id){
+  if(id==='config'&&!esAdmin()){id='nueva';}
+  if((id==='lista'||id==='detalle')&&!puedeVerOrdenes()){id='nueva';}
   document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active');});
   document.querySelectorAll('.nav-tab').forEach(function(t){t.classList.remove('active');});
   var pg=document.getElementById('page-'+id);
@@ -1694,8 +1719,10 @@ function getOtTipoLabel(ot){
 }
 
 // ===== GUARDAR OT =====
-function guardarOT(estadoDestino,opts){
+async function guardarOT(estadoDestino,opts){
   opts=opts||{};
+  if(savingOT)return;
+  if(esVet()&&editingId){toast('No tenés permisos para editar órdenes');resetForm();return;}
   // Validaciones
   var estab=v('f-estab').trim();
   var dueno=v('f-dueno').trim();
@@ -1807,9 +1834,11 @@ function guardarOT(estadoDestino,opts){
 
   var ots=loadOTs();
   var exist=editingId?ots.find(function(o){return o.id===editingId;}):null;
+  var user=firebase.auth().currentUser;
+  var otRef=editingId?db.collection('ordenes').doc(editingId):db.collection('ordenes').doc();
   var ot={
-    id:editingId||Date.now().toString(),
-    num:exist?exist.num:nextNum(),
+    id:editingId||otRef.id,
+    num:exist?exist.num:'',
     establecimiento:estab,dueno:dueno,cuit:cuit,contacto:v('f-contacto'),
     fecha:v('f-fecha'),veterinario:vet1,veterinario2:vet2,
     estado:estadoDestino,anticipoEstado:anticipoEstado,tipo:tiposGuardados[0],tipos:tiposGuardados,tipoLabel:tipoLabelCombinado,
@@ -1820,25 +1849,43 @@ function guardarOT(estadoDestino,opts){
       torosAptos:n('toros-aptos'),torosDescarte:n('toros-descarte'),torosComent:v('toros-comentarios'),
       transfAprov:n('transf-aprov')},
     obs:v('f-obs'),
+    creadoPor:exist?(exist.creadoPor||''):(user?user.email:''),
     creado:exist?exist.creado:new Date().toISOString(),
     actualizado:new Date().toISOString(),
   };
 
-  if(editingId){
-    var idx2=ots.findIndex(function(o){return o.id===editingId;});
-    if(idx2>=0)ots[idx2]=ot; else ots.push(ot);
-  } else {
-    ots.push(ot);
-  }
-
-  var op = editingId ? db.collection('ordenes').doc(ot.id).update(ot) : db.collection('ordenes').doc(ot.id).set(ot);
-  op.then(function() {
+  savingOT=true;
+  try {
+    if(editingId){
+      await otRef.update(ot);
+      var idx2=ots.findIndex(function(o){return o.id===editingId;});
+      if(idx2>=0)ots[idx2]=ot; else ots.push(ot);
+    } else {
+      var cntRef=db.collection('contadores').doc('ordenes');
+      await db.runTransaction(async function(tx){
+        var cntSnap=await tx.get(cntRef);
+        var actual=(cntSnap.exists&&typeof cntSnap.data().ultimo==='number')?cntSnap.data().ultimo:0;
+        var siguiente=actual+1;
+        ot.num='OT-'+String(siguiente).padStart(3,'0');
+        tx.set(cntRef,{ultimo:siguiente},{merge:true});
+        tx.set(otRef,ot);
+      });
+      if(puedeVerOrdenes())ots.push(ot);
+    }
     toast(opts.desdeAnticipo?('Anticipo 25% de '+ot.num+' enviado a facturar (OT abierta) ✓'):('Orden '+ot.num+(estadoDestino==='a-facturar'?' enviada a facturar':' guardada')+' ✓'));
-    resetForm();updateBadge();showPage('lista');
-  }).catch(function(e) {
+    resetForm();
+    if(puedeVerOrdenes()){
+      updateBadge();
+      showPage('lista');
+    } else {
+      window.scrollTo(0,0);
+    }
+  } catch(e) {
     console.error(e);
     toast('Error guardando en Firebase');
-  });
+  } finally {
+    savingOT=false;
+  }
 }
 
 // ===== RESET =====
@@ -1892,6 +1939,8 @@ function loadNaftaRef(){
     for(var i=1;i<=viaticoCnt;i++){
       var el=document.getElementById('viat-nafta-'+i);
       if(el&&!el.value)el.value=cfg.nafta;
+      var rl=document.getElementById('viat-ref-lbl-'+i);
+      if(rl&&!rl.textContent)rl.textContent='(ref: $'+cfg.nafta+')';
     }
   }
 }
@@ -3006,6 +3055,7 @@ function renderConfig(){
   });
 }
 function saveConfig(){
+  if(!esAdmin()){toast('Solo Administración puede modificar valores');return;}
   ['inmag','vacabuena','nafta'].forEach(function(k){
     var m=document.getElementById('cfg-'+k+'-m');var d=document.getElementById('cfg-'+k);
     if(m&&m.value&&!d.value)d.value=m.value;
@@ -3054,7 +3104,6 @@ async function login() {
   }
   try {
     await auth.signInWithEmailAndPassword(email, pass);
-    toast('Sesión iniciada');
   } catch (error) {
     if (error.code === 'auth/invalid-credential' || error.code === 'auth/wrong-password' || error.code === 'auth/user-not-found') {
       toast('El correo o la contraseña son incorrectos.');
@@ -3070,15 +3119,36 @@ function logout() {
   auth.signOut();
 }
 
-auth.onAuthStateChanged(user => {
+auth.onAuthStateChanged(async user => {
   if (user) {
-    // Usuario logueado: Oculta la pantalla de login e inicia la carga de datos
-    document.getElementById('login-screen').style.display = 'none';
-    initFirebase();
+    try {
+      const userDoc = await db.collection('usuarios').doc(user.uid).get();
+      const rol = userDoc.exists ? userDoc.data().rol : null;
+      if (!rol || ROLES_VALIDOS.indexOf(rol) < 0) {
+        CURRENT_ROLE = null;
+        await auth.signOut();
+        toast('Tu usuario no tiene un rol asignado. Contactá a Administración.');
+        return;
+      }
+      CURRENT_ROLE = rol;
+      aplicarRolUI();
+      document.getElementById('login-screen').style.display = 'none';
+      initFirebase();
+    } catch (e) {
+      console.error('Error leyendo rol de usuario:', e);
+      CURRENT_ROLE = null;
+      await auth.signOut();
+      toast('No se pudo verificar tu rol. Contactá a Administración.');
+    }
   } else {
-    // Sin sesión: Muestra la pantalla de login y vacía los datos en memoria por seguridad
+    CURRENT_ROLE = null;
     document.getElementById('login-screen').style.display = 'flex';
-    DB_OTS = []; DB_CFG = {}; DB_NCS = [];
+    DB_OTS = [];
+    DB_CFG = {inmag:0, vacabuena:0, nafta:0};
+    DB_NCS = [];
+    DB_VETS = VETS_DEFAULT.slice();
+    resetForm();
+    updateBadge();
   }
 });
 </script>
