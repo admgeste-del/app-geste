@@ -1444,9 +1444,9 @@ function addViatico(data){
   div.id='viatico-'+idx;
   var facturado=data&&data.facturado;
   if(facturado){div.classList.add('facturado');}
-  var vetOpts='<option value="">— Seleccionar —</option><option value="GESTE">GESTE</option>'+
+  var vetOpts='<option value="">— Seleccionar —</option><option value="GESTE"'+(data&&data.movil==='GESTE'?' selected':'')+'>GESTE</option>'+
     vets.map(function(v){return'<option value="'+v+'"'+(data&&data.movil===v?' selected':'')+'>'+v+'</option>';}).join('');
-  var vetOpts2='<option value="">— Seleccionar —</option><option value="GESTE">GESTE</option>'+
+  var vetOpts2='<option value="">— Seleccionar —</option><option value="GESTE"'+(data&&data.vet==='GESTE'?' selected':'')+'>GESTE</option>'+
     vets.map(function(v){return'<option value="'+v+'"'+(data&&data.vet===v?' selected':'')+'>'+v+'</option>';}).join('');
   div.innerHTML=(facturado?'<div class="viatico-facturado-badge">📤 Viático facturado</div>':'')+
     '<div class="form-row cols3">'+
