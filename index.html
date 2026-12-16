@@ -308,7 +308,7 @@ table.ot-table tr:hover td{background:#fafaf8}
 .viat-legend-dot{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:4px;vertical-align:middle}
 .viat-svg-bar-group{cursor:pointer}
 .viat-svg-bar-group:hover rect{opacity:.82}
-.viat-donut-wrap{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.viat-donut-wrap{display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap}
 .viat-donut-legend{flex:1;min-width:150px;display:flex;flex-direction:column;gap:5px}
 .viat-donut-item{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12px;padding:4px 6px;border-radius:6px;cursor:pointer;transition:background .12s}
 .viat-donut-item:hover{background:var(--bg)}
@@ -1010,7 +1010,17 @@ table.ot-table tr:hover td{background:#fafaf8}
           <input type="text" id="pago-viat-fecha" placeholder="DD/MM/AAAA" maxlength="10" inputmode="numeric" oninput="maskDate(this)">
         </div>
         <div class="form-group">
-          <label class="lbl">Monto ($) <span class="req">*</span></label>
+          <label class="lbl">Km a liquidar <span class="req">*</span></label>
+          <input type="number" id="pago-viat-km" min="0" step="0.1" placeholder="0" inputmode="decimal" oninput="calcPagoViatMonto()">
+        </div>
+      </div>
+      <div class="form-row cols2">
+        <div class="form-group">
+          <label class="lbl">Nafta $/L <span id="pago-viat-nafta-ref" class="opt"></span></label>
+          <input type="number" id="pago-viat-nafta" min="0" step="0.01" placeholder="0.00" inputmode="decimal" oninput="calcPagoViatMonto()">
+        </div>
+        <div class="form-group">
+          <label class="lbl">Monto a pagar ($) <span class="opt">(km × $/L × 65%)</span></label>
           <input type="number" id="pago-viat-monto" min="0" step="0.01" placeholder="0.00" inputmode="decimal">
         </div>
       </div>
@@ -3435,6 +3445,22 @@ function fmtShortMoney(val){
   if(abs>=1000)return sign+'$'+Math.round(abs/1000)+'k';
   return sign+'$'+Math.round(abs);
 }
+function fmtKm(x){
+  var num=Number(x);
+  if(!isFinite(num))num=0;
+  return num.toLocaleString('es-AR',{minimumFractionDigits:0,maximumFractionDigits:1});
+}
+function fmtShortKm(val){
+  var n=Number(val)||0;
+  var abs=Math.abs(n);
+  var sign=n<0?'-':'';
+  if(abs>=1000)return sign+(abs/1000).toFixed(1).replace('.',',')+'k km';
+  return sign+Math.round(abs)+' km';
+}
+function estValorKmHoy(km){
+  var nafta=Number(loadCfg().nafta)||0;
+  return (Number(km)||0)*nafta*0.65;
+}
 function medioPagoLabel(m){
   if(m==='efectivo')return'Efectivo';
   if(m==='otro')return'Otro';
@@ -3648,6 +3674,8 @@ function buildViaticosModel(periodo,filtroPersona,modo,incluirBorr){
         esGeste:(k==='GESTE'),
         esSinAsignar:(k===VIAT_SIN_MOVIL||k===VIAT_SIN_VET),
         km:0,
+        kmPagados:0,
+        kmSaldo:0,
         cargado:0,
         pagado:0,
         saldo:0,
@@ -3674,6 +3702,7 @@ function buildViaticosModel(periodo,filtroPersona,modo,incluirBorr){
       g.pagos.push(p);
       if(!p.anulado){
         g.pagosActivos.push(p);
+        g.kmPagados+=parseFloat(p.km)||0;
         g.pagado+=parseFloat(p.monto)||0;
       }
     });
@@ -3684,6 +3713,7 @@ function buildViaticosModel(periodo,filtroPersona,modo,incluirBorr){
     g.items.sort(function(a,b){return b.fechaDate-a.fechaDate;});
     g.pagos.sort(function(a,b){return new Date(b.creado||0)-new Date(a.creado||0);});
     g.pagosActivos.sort(function(a,b){return new Date(b.creado||0)-new Date(a.creado||0);});
+    g.kmSaldo=g.esGeste?0:(g.km-g.kmPagados);
     g.saldo=g.esGeste?0:(g.cargado-g.pagado);
     return g;
   });
@@ -3693,20 +3723,21 @@ function buildViaticosModel(periodo,filtroPersona,modo,incluirBorr){
 
   terceros.sort(function(a,b){
     if(a.esSinAsignar!==b.esSinAsignar)return a.esSinAsignar?-1:1;
-    var sa=Math.max(0,a.saldo), sb=Math.max(0,b.saldo);
+    var sa=Math.max(0,a.kmSaldo), sb=Math.max(0,b.kmSaldo);
     if(Math.abs(sb-sa)>0.01)return sb-sa;
-    if(Math.abs(b.cargado-a.cargado)>0.01)return b.cargado-a.cargado;
+    if(Math.abs(b.km-a.km)>0.01)return b.km-a.km;
     return a.label.localeCompare(b.label,'es');
   });
 
-  var cargadoTerceros=0, kmTerceros=0, viajesTerceros=0, pagadoTerceros=0, pendientePositivo=0, conSaldoCount=0;
+  var cargadoTerceros=0, kmTerceros=0, kmPagadosTerceros=0, kmPendientePositivo=0, viajesTerceros=0, pagadoTerceros=0, conSaldoCount=0;
   terceros.forEach(function(g){
     cargadoTerceros+=g.cargado;
     kmTerceros+=g.km;
+    kmPagadosTerceros+=g.kmPagados;
     viajesTerceros+=g.items.length;
     pagadoTerceros+=g.pagado;
-    if(g.saldo>1){
-      pendientePositivo+=g.saldo;
+    if(g.kmSaldo>0.1){
+      kmPendientePositivo+=g.kmSaldo;
       conSaldoCount++;
     }
   });
@@ -3717,6 +3748,7 @@ function buildViaticosModel(periodo,filtroPersona,modo,incluirBorr){
   var totalGeneral=cargadoTerceros+cargadoGeste;
   var kmGeneral=kmTerceros+kmGeste;
   var viajesGeneral=viajesTerceros+viajesGeste;
+  var kmSaldoNetoTerceros=kmTerceros-kmPagadosTerceros;
   var saldoNetoTerceros=cargadoTerceros-pagadoTerceros;
 
   return{
@@ -3730,10 +3762,12 @@ function buildViaticosModel(periodo,filtroPersona,modo,incluirBorr){
     gesteGroup:gesteGroup,
     cargadoTerceros:cargadoTerceros,
     kmTerceros:kmTerceros,
+    kmPagadosTerceros:kmPagadosTerceros,
+    kmSaldoNetoTerceros:kmSaldoNetoTerceros,
+    kmPendientePositivo:kmPendientePositivo,
     viajesTerceros:viajesTerceros,
     pagadoTerceros:pagadoTerceros,
     saldoNetoTerceros:saldoNetoTerceros,
-    pendientePositivo:pendientePositivo,
     conSaldoCount:conSaldoCount,
     cargadoGeste:cargadoGeste,
     kmGeste:kmGeste,
@@ -3745,13 +3779,13 @@ function buildViaticosModel(periodo,filtroPersona,modo,incluirBorr){
 }
 
 function getEstadoPagoGrupo(g){
-  var TOL=1;
+  var TOL=0.1;
   if(g.esGeste)return{cls:'st-geste',badgeCls:'badge-st-geste',label:'🏢 Uso interno',pct:100,barW:100};
-  if(g.cargado<=0&&g.pagado>0)return{cls:'st-sobrepago',badgeCls:'badge-st-sobrepago',label:'↑ Adelanto +$ '+fmt(g.pagado),pct:100,barW:100};
-  if(g.pagado<=0&&g.cargado>0)return{cls:'st-pendiente',badgeCls:'badge-st-pendiente',label:'● Pendiente',pct:0,barW:0};
-  if(Math.abs(g.cargado-g.pagado)<=TOL)return{cls:'st-saldado',badgeCls:'badge-st-saldado',label:'✓ Saldado',pct:100,barW:100};
-  if(g.pagado>g.cargado+TOL)return{cls:'st-sobrepago',badgeCls:'badge-st-sobrepago',label:'↑ A favor +$ '+fmt(g.pagado-g.cargado),pct:Math.round((g.pagado/g.cargado)*100),barW:100};
-  var pct=g.cargado>0?Math.round((g.pagado/g.cargado)*100):0;
+  if(g.km<=0&&g.kmPagados>0)return{cls:'st-sobrepago',badgeCls:'badge-st-sobrepago',label:'↑ Adelanto +'+fmtKm(g.kmPagados)+' km',pct:100,barW:100};
+  if(g.kmPagados<=0&&g.km>0)return{cls:'st-pendiente',badgeCls:'badge-st-pendiente',label:'● Pendiente',pct:0,barW:0};
+  if(Math.abs(g.km-g.kmPagados)<=TOL)return{cls:'st-saldado',badgeCls:'badge-st-saldado',label:'✓ Saldado',pct:100,barW:100};
+  if(g.kmPagados>g.km+TOL)return{cls:'st-sobrepago',badgeCls:'badge-st-sobrepago',label:'↑ A favor +'+fmtKm(g.kmPagados-g.km)+' km',pct:Math.round((g.kmPagados/g.km)*100),barW:100};
+  var pct=g.km>0?Math.round((g.kmPagados/g.km)*100):0;
   return{cls:'st-parcial',badgeCls:'badge-st-parcial',label:'⏳ Parcial ('+pct+'%)',pct:pct,barW:Math.min(100,Math.max(4,pct))};
 }
 
@@ -3783,26 +3817,27 @@ function renderViatTotalBanner(m){
   var el=document.getElementById('viat-total-banner');
   if(!el)return;
   var filtroTag=viatFiltroPersona?(' · Filtro: '+escHtml(viatGrupoLabel(viatFiltroPersona))):'';
-  var pctPendSobreTot=m.totalGeneral>0?((Math.max(0,m.saldoNetoTerceros)/m.totalGeneral)*100).toFixed(1):'0.0';
+  var pctPendSobreTot=m.kmGeneral>0?((Math.max(0,m.kmSaldoNetoTerceros)/m.kmGeneral)*100).toFixed(1):'0.0';
+  var estHoy=estValorKmHoy(Math.max(0,m.kmSaldoNetoTerceros));
   var deudaLine='';
   if(m.modo==='movil'){
-    if(m.saldoNetoTerceros>1){
-      deudaLine='<span>Saldo a pagar: <strong style="color:var(--red)">$ '+fmt(m.saldoNetoTerceros)+'</strong> sobre <strong>$ '+fmt(m.totalGeneral)+'</strong> totales ('+String(pctPendSobreTot).replace('.',',')+'%)</span>';
-    } else if(m.saldoNetoTerceros<-1){
-      deudaLine='<span>Saldo neto: <strong style="color:var(--blue)">+$ '+fmt(Math.abs(m.saldoNetoTerceros))+' a favor</strong> sobre <strong>$ '+fmt(m.totalGeneral)+'</strong> totales</span>';
-    } else if(m.cargadoTerceros>0){
+    if(m.kmSaldoNetoTerceros>0.1){
+      deudaLine='<span>Saldo a pagar: <strong style="color:var(--red)">'+escHtml(fmtKm(m.kmSaldoNetoTerceros))+' km</strong> sobre <strong>'+escHtml(fmtKm(m.kmGeneral))+' km</strong> totales ('+String(pctPendSobreTot).replace('.',',')+'%)'+(estHoy>0?' · est. hoy <strong>$ '+fmt(estHoy)+'</strong>':'')+'</span>';
+    } else if(m.kmSaldoNetoTerceros<-0.1){
+      deudaLine='<span>Saldo neto: <strong style="color:var(--blue)">+'+escHtml(fmtKm(Math.abs(m.kmSaldoNetoTerceros)))+' km a favor</strong> sobre <strong>'+escHtml(fmtKm(m.kmGeneral))+' km</strong> totales</span>';
+    } else if(m.kmTerceros>0){
       deudaLine='<span>Estado: <strong style="color:var(--green-dark)">✓ Liquidación a terceros saldada al 100%</strong></span>';
     } else {
       deudaLine='<span>Sin viáticos de terceros para liquidar en este período</span>';
     }
   } else {
-    deudaLine='<span>Total acumulado en <strong>'+m.viajesGeneral+'</strong> viajes ('+fmt(m.kmGeneral).replace(',00','')+' km)</span>';
+    deudaLine='<span>Total acumulado en <strong>'+m.viajesGeneral+'</strong> viajes · ref. histórica $ '+fmt(m.totalGeneral)+'</span>';
   }
 
   el.innerHTML=
     '<div class="viat-total-banner-top">'+
       '<div><div class="viat-total-banner-lbl">Total viáticos del período — '+escHtml(formatPeriodoLabel(m.periodo))+filtroTag+'</div>'+
-      '<div class="viat-total-banner-val">$ '+fmt(m.totalGeneral)+' <span style="font-size:13px;font-weight:600;color:var(--text2)">· '+escHtml(Math.round(m.kmGeneral).toLocaleString('es-AR'))+' km ('+m.viajesGeneral+' viajes)</span></div></div>'+
+      '<div class="viat-total-banner-val">'+escHtml(fmtKm(m.kmGeneral))+' km <span style="font-size:13px;font-weight:600;color:var(--text2)">· '+m.viajesGeneral+' viajes (ref. $ '+fmt(m.totalGeneral)+')</span></div></div>'+
     '</div>'+
     '<div class="viat-total-banner-sub">'+deudaLine+'</div>';
 }
@@ -3813,22 +3848,23 @@ function renderViatKpis(m){
   if(m.modo==='vet'){
     var avgKm=m.viajesGeneral>0?(m.kmGeneral/m.viajesGeneral):0;
     el.innerHTML=
-      '<div class="viat-kpi-card kpi-blue"><div class="viat-kpi-lbl">Total cargado</div><div class="viat-kpi-val">$ '+fmt(m.totalGeneral)+'</div><div class="viat-kpi-sub">'+m.viajesGeneral+' viajes registrados</div></div>'+
-      '<div class="viat-kpi-card kpi-green"><div class="viat-kpi-lbl">Kilómetros recorridos</div><div class="viat-kpi-val">'+escHtml(Math.round(m.kmGeneral).toLocaleString('es-AR'))+' km</div><div class="viat-kpi-sub">Promedio '+escHtml(avgKm.toFixed(1).replace('.',','))+' km / viaje</div></div>'+
+      '<div class="viat-kpi-card kpi-blue"><div class="viat-kpi-lbl">Kilómetros recorridos</div><div class="viat-kpi-val">'+escHtml(fmtKm(m.kmGeneral))+' km</div><div class="viat-kpi-sub">'+m.viajesGeneral+' viajes · promedio '+escHtml(avgKm.toFixed(1).replace('.',','))+' km/viaje</div></div>'+
+      '<div class="viat-kpi-card kpi-green"><div class="viat-kpi-lbl">Referencia histórica ($)</div><div class="viat-kpi-val">$ '+fmt(m.totalGeneral)+'</div><div class="viat-kpi-sub">Según $/L cargado en cada OT</div></div>'+
       '<div class="viat-kpi-card"><div class="viat-kpi-lbl">Veterinarios activos</div><div class="viat-kpi-val">'+(m.terceros.length+(m.gesteGroup?1:0))+'</div><div class="viat-kpi-sub">Cambiá a "Móvil (pagos)" para liquidar</div></div>';
     return;
   }
-  var pctCob=m.cargadoTerceros>0?Math.min(999,Math.round((m.pagadoTerceros/m.cargadoTerceros)*100)):(m.pagadoTerceros>0?100:0);
-  var saldoCls=m.saldoNetoTerceros>1?'kpi-red':(m.saldoNetoTerceros<-1?'kpi-blue':'kpi-green');
-  var saldoVal=m.saldoNetoTerceros<-1?('+$ '+fmt(Math.abs(m.saldoNetoTerceros))):('$ '+fmt(Math.max(0,m.saldoNetoTerceros)));
-  var saldoSub=m.saldoNetoTerceros>1
-    ?(m.conSaldoCount+' móvil'+(m.conSaldoCount===1?'':'es')+' con saldo pendiente')
-    :(m.saldoNetoTerceros<-1?'Saldo a favor (sobrepago / adelanto)':'✓ Sin saldo pendiente');
+  var pctCob=m.kmTerceros>0?Math.min(999,Math.round((m.kmPagadosTerceros/m.kmTerceros)*100)):(m.kmPagadosTerceros>0?100:0);
+  var saldoCls=m.kmSaldoNetoTerceros>0.1?'kpi-red':(m.kmSaldoNetoTerceros<-0.1?'kpi-blue':'kpi-green');
+  var saldoVal=m.kmSaldoNetoTerceros<-0.1?('+'+fmtKm(Math.abs(m.kmSaldoNetoTerceros))+' km'):(fmtKm(Math.max(0,m.kmSaldoNetoTerceros))+' km');
+  var estPendHoy=estValorKmHoy(Math.max(0,m.kmSaldoNetoTerceros));
+  var saldoSub=m.kmSaldoNetoTerceros>0.1
+    ?((estPendHoy>0?'Est. hoy: $ '+fmt(estPendHoy)+' · ':'')+m.conSaldoCount+' móvil'+(m.conSaldoCount===1?'':'es')+' con saldo')
+    :(m.kmSaldoNetoTerceros<-0.1?'Km a favor (adelanto / sobrepago)':'✓ Sin km pendientes');
 
   el.innerHTML=
-    '<div class="viat-kpi-card kpi-blue"><div class="viat-kpi-lbl">Cargado a liquidar (terceros)</div><div class="viat-kpi-val">$ '+fmt(m.cargadoTerceros)+'</div><div class="viat-kpi-sub">'+escHtml(Math.round(m.kmTerceros).toLocaleString('es-AR'))+' km · '+m.viajesTerceros+' viajes (excl. GESTE)</div></div>'+
-    '<div class="viat-kpi-card kpi-green"><div class="viat-kpi-lbl">Pagado en el período</div><div class="viat-kpi-val">$ '+fmt(m.pagadoTerceros)+'</div><div class="viat-kpi-sub">'+pctCob+'% cubierto sobre lo cargado a liquidar</div></div>'+
-    '<div class="viat-kpi-card '+saldoCls+'"><div class="viat-kpi-lbl">'+(m.saldoNetoTerceros<-1?'Saldo a favor':'Saldo pendiente')+'</div><div class="viat-kpi-val">'+saldoVal+'</div><div class="viat-kpi-sub">'+saldoSub+'</div></div>';
+    '<div class="viat-kpi-card kpi-blue"><div class="viat-kpi-lbl">Cargado a liquidar (terceros)</div><div class="viat-kpi-val">'+escHtml(fmtKm(m.kmTerceros))+' km</div><div class="viat-kpi-sub">'+m.viajesTerceros+' viajes · ref. $ '+fmt(m.cargadoTerceros)+' (excl. GESTE)</div></div>'+
+    '<div class="viat-kpi-card kpi-green"><div class="viat-kpi-lbl">Pagado en el período</div><div class="viat-kpi-val">'+escHtml(fmtKm(m.kmPagadosTerceros))+' km</div><div class="viat-kpi-sub">'+pctCob+'% cubierto'+(m.pagadoTerceros>0?' · $ '+fmt(m.pagadoTerceros)+' abonados':'')+'</div></div>'+
+    '<div class="viat-kpi-card '+saldoCls+'"><div class="viat-kpi-lbl">'+(m.kmSaldoNetoTerceros<-0.1?'Saldo a favor':'Saldo pendiente')+'</div><div class="viat-kpi-val">'+escHtml(saldoVal)+'</div><div class="viat-kpi-sub">'+escHtml(saldoSub)+'</div></div>';
 }
 
 function renderViatChartEvo(){
@@ -3840,13 +3876,13 @@ function renderViatChartEvo(){
   var soloCargado=(viatModo==='vet'||viatFiltroPersona==='GESTE');
   if(leg){
     leg.innerHTML=soloCargado
-      ?'<span><span class="viat-legend-dot" style="background:#185FA5"></span>Cargado</span>'
-      :'<span><span class="viat-legend-dot" style="background:#93B8DC"></span>Cargado (terc.)</span><span><span class="viat-legend-dot" style="background:#1D9E75"></span>Pagado</span>';
+      ?'<span><span class="viat-legend-dot" style="background:#185FA5"></span>Cargado (km)</span>'
+      :'<span><span class="viat-legend-dot" style="background:#185FA5"></span>Cargado (km)</span><span><span class="viat-legend-dot" style="background:#1D9E75"></span>Pagado (km)</span>';
   }
   var data=months.map(function(p){
     var m=buildViaticosModel(p,viatFiltroPersona,viatModo,viatIncluirBorradores);
-    var carg=soloCargado?m.totalGeneral:m.cargadoTerceros;
-    var pag=soloCargado?0:m.pagadoTerceros;
+    var carg=soloCargado?m.kmGeneral:m.kmTerceros;
+    var pag=soloCargado?0:m.kmPagadosTerceros;
     return{periodo:p,cargado:carg,pagado:pag};
   });
   var maxVal=0;
@@ -3866,22 +3902,24 @@ function renderViatChartEvo(){
     var yC=padTop+chartH-hC;
     var yP=padTop+chartH-hP;
     var safeP=escJsAttr(d.periodo);
+    var topVal=Math.max(d.cargado,d.pagado);
+    var topY=d.cargado>0&&d.pagado>0?Math.min(yC,yP):(d.cargado>0?yC:yP);
+    var saldado=(!soloCargado&&d.cargado>0&&d.pagado>=d.cargado-0.1);
     barsSvg+='<g class="viat-svg-bar-group" onclick="setViatPeriodo(\''+safeP+'\')">';
     if(isSel){
       barsSvg+='<rect x="'+(idx*step+4)+'" y="2" width="'+(step-8)+'" height="'+(H-4)+'" rx="6" fill="#E1F5EE" opacity="0.65"></rect>';
     }
-    if(soloCargado){
-      barsSvg+='<rect x="'+(cx-13)+'" y="'+yC+'" width="26" height="'+hC+'" rx="4" fill="#185FA5"><title>'+escHtml(formatPeriodoLabel(d.periodo))+': $ '+fmt(d.cargado)+'</title></rect>';
-      if(d.cargado>0){
-        barsSvg+='<text x="'+cx+'" y="'+(yC-5)+'" text-anchor="middle" font-size="9.5" font-weight="700" fill="#185FA5">'+escHtml(fmtShortMoney(d.cargado))+'</text>';
-      }
-    } else {
-      barsSvg+='<rect x="'+(cx-19)+'" y="'+yC+'" width="17" height="'+hC+'" rx="3" fill="#93B8DC"><title>Cargado '+escHtml(formatPeriodoLabel(d.periodo))+': $ '+fmt(d.cargado)+'</title></rect>';
-      barsSvg+='<rect x="'+(cx+2)+'" y="'+yP+'" width="17" height="'+hP+'" rx="3" fill="#1D9E75"><title>Pagado '+escHtml(formatPeriodoLabel(d.periodo))+': $ '+fmt(d.pagado)+'</title></rect>';
-      var topY=Math.min(yC,yP);
-      if(d.cargado>0||d.pagado>0){
-        barsSvg+='<text x="'+cx+'" y="'+(topY-5)+'" text-anchor="middle" font-size="9" font-weight="700" fill="#5a5a5a">'+escHtml(fmtShortMoney(Math.max(d.cargado,d.pagado)))+'</text>';
-      }
+    if(d.cargado>0){
+      var titleC=soloCargado
+        ?(formatPeriodoLabel(d.periodo)+': '+fmtKm(d.cargado)+' km')
+        :(formatPeriodoLabel(d.periodo)+' — Cargado: '+fmtKm(d.cargado)+' km · Pagado: '+fmtKm(d.pagado)+' km');
+      barsSvg+='<rect x="'+(cx-13)+'" y="'+yC+'" width="26" height="'+hC+'" rx="4" fill="#185FA5"><title>'+escHtml(titleC)+'</title></rect>';
+    }
+    if(!soloCargado&&d.pagado>0){
+      barsSvg+='<rect x="'+(cx-13)+'" y="'+yP+'" width="26" height="'+hP+'" rx="4" fill="#1D9E75"><title>Pagado '+escHtml(formatPeriodoLabel(d.periodo))+': '+fmtKm(d.pagado)+' km</title></rect>';
+    }
+    if(topVal>0){
+      barsSvg+='<text x="'+cx+'" y="'+(topY-5)+'" text-anchor="middle" font-size="9.5" font-weight="700" fill="'+(saldado?'#0F6E56':'#185FA5')+'">'+escHtml(fmtShortKm(topVal))+'</text>';
     }
     barsSvg+='<text x="'+cx+'" y="'+(H-9)+'" text-anchor="middle" font-size="10.5" font-weight="'+(isSel?'800':'600')+'" fill="'+(isSel?'#0F6E56':'#5a5a5a')+'">'+escHtml(formatPeriodoShort(d.periodo))+'</text>';
     barsSvg+='</g>';
@@ -3893,45 +3931,47 @@ function renderViatChartEvo(){
 function renderViatChartDist(m){
   var el=document.getElementById('viat-chart-dist');
   if(!el)return;
-  // Para la distribución usamos el período completo (sin recortar a 1 solo filtro) para que el clic permita alternar
   var fullModel=viatFiltroPersona?buildViaticosModel(viatPeriodo,'',viatModo,viatIncluirBorradores):m;
   var allGroups=fullModel.terceros.slice();
-  if(fullModel.gesteGroup&&fullModel.gesteGroup.cargado>0)allGroups.push(fullModel.gesteGroup);
-  allGroups=allGroups.filter(function(g){return g.cargado>0;});
-  allGroups.sort(function(a,b){return b.cargado-a.cargado;});
+  if(fullModel.gesteGroup&&fullModel.gesteGroup.km>0)allGroups.push(fullModel.gesteGroup);
+  allGroups=allGroups.filter(function(g){return g.km>0;});
+  allGroups.sort(function(a,b){return b.km-a.km;});
 
-  var total=allGroups.reduce(function(s,g){return s+g.cargado;},0);
+  var total=allGroups.reduce(function(s,g){return s+g.km;},0);
   if(total<=0){
     el.innerHTML='<div class="empty-state" style="padding:1.8rem .5rem;font-size:12px">Sin viáticos cargados en el período</div>';
     return;
   }
 
   var slices=[];
-  var otros={key:'__OTROS__',label:'Otros',cargado:0,km:0,esGeste:false};
+  var gesteSlice=null;
+  var otros={key:'__OTROS__',label:'Otros',km:0,esGeste:false};
   var nonGesteCount=0;
   allGroups.forEach(function(g){
     if(g.esGeste){
-      slices.push({key:g.key,label:'🏢 GESTE',cargado:g.cargado,km:g.km,color:'#94a3b8'});
+      gesteSlice={key:g.key,label:'🏢 GESTE',km:g.km,color:'#64748B'};
     } else if(nonGesteCount<5){
-      slices.push({key:g.key,label:g.label,cargado:g.cargado,km:g.km,color:VIAT_DONUT_COLORS[nonGesteCount%VIAT_DONUT_COLORS.length]});
+      slices.push({key:g.key,label:g.label,km:g.km,color:VIAT_DONUT_COLORS[nonGesteCount%VIAT_DONUT_COLORS.length]});
       nonGesteCount++;
     } else {
-      otros.cargado+=g.cargado;
       otros.km+=g.km;
     }
   });
-  if(otros.cargado>0){
-    slices.push({key:'__OTROS__',label:'Otros',cargado:otros.cargado,km:otros.km,color:'#CBD5E1'});
+  if(otros.km>0){
+    slices.push({key:'__OTROS__',label:'Otros',km:otros.km,color:'#CBD5E1'});
+  }
+  if(gesteSlice){
+    slices.push(gesteSlice);
   }
 
   var r=44, cx=58, cy=58, circ=2*Math.PI*r;
   var offset=0;
   var circles=slices.map(function(s){
-    var frac=s.cargado/total;
+    var frac=s.km/total;
     var len=frac*circ;
-    var dash=len.toFixed(2)+' '+(circ-len).toFixed(2);
+    var dash=len.toFixed(2)+' '+circ.toFixed(2);
     var isDim=(viatFiltroPersona&&viatFiltroPersona!==s.key);
-    var seg='<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="none" stroke="'+s.color+'" stroke-width="18" stroke-dasharray="'+dash+'" stroke-dashoffset="'+(-offset).toFixed(2)+'" transform="rotate(-90 '+cx+' '+cy+')" opacity="'+(isDim?'0.3':'1')+'"><title>'+escHtml(s.label)+': $ '+fmt(s.cargado)+' ('+Math.round(frac*100)+'%)</title></circle>';
+    var seg='<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="none" stroke="'+s.color+'" stroke-width="18" stroke-dasharray="'+dash+'" stroke-dashoffset="'+(-offset).toFixed(2)+'" transform="rotate(-90 '+cx+' '+cy+')" opacity="'+(isDim?'0.3':'1')+'"><title>'+escHtml(s.label)+': '+fmtKm(s.km)+' km ('+Math.round(frac*100)+'%)</title></circle>';
     offset+=len;
     return seg;
   }).join('');
@@ -3939,17 +3979,17 @@ function renderViatChartDist(m){
   var svg='<svg viewBox="0 0 116 116" width="112" height="112" style="flex-shrink:0">'+
     '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="none" stroke="#f0f0ee" stroke-width="18"></circle>'+
     circles+
-    '<text x="'+cx+'" y="'+(cy-2)+'" text-anchor="middle" font-size="11" font-weight="800" fill="#1a1a1a">'+escHtml(fmtShortMoney(total))+'</text>'+
+    '<text x="'+cx+'" y="'+(cy-2)+'" text-anchor="middle" font-size="10.5" font-weight="800" fill="#1a1a1a">'+escHtml(fmtShortKm(total))+'</text>'+
     '<text x="'+cx+'" y="'+(cy+11)+'" text-anchor="middle" font-size="9" font-weight="600" fill="#777">total mes</text>'+
   '</svg>';
 
   var legend=slices.map(function(s){
-    var pct=Math.round((s.cargado/total)*100);
+    var pct=Math.round((s.km/total)*100);
     var active=(viatFiltroPersona&&viatFiltroPersona===s.key);
     var clickable=s.key!=='__OTROS__';
     return'<div class="viat-donut-item'+(active?' active':'')+'"'+(clickable?' onclick="toggleViatFiltroFromChart(\''+escJsAttr(s.key)+'\')"':' style="cursor:default"')+'>'+
       '<span class="viat-donut-lbl"><span class="viat-legend-dot" style="background:'+s.color+';flex-shrink:0"></span><span style="overflow:hidden;text-overflow:ellipsis">'+escHtml(s.label)+'</span></span>'+
-      '<span class="viat-donut-val">'+pct+'% · '+escHtml(fmtShortMoney(s.cargado))+'</span>'+
+      '<span class="viat-donut-val">'+pct+'% · '+escHtml(fmtKm(s.km))+' km</span>'+
     '</div>';
   }).join('');
 
@@ -3975,20 +4015,19 @@ function renderViatList(m){
     var numsHtml='';
     if(m.modo==='vet'){
       numsHtml=
-        '<span>'+escHtml(Math.round(g.km).toLocaleString('es-AR'))+' km</span>'+
+        '<span><strong>'+escHtml(fmtKm(g.km))+' km</strong></span>'+
         '<span>'+g.items.length+' viaje'+(g.items.length===1?'':'s')+'</span>'+
-        '<span>Total: <strong>$ '+fmt(g.cargado)+'</strong></span>';
+        '<span>Ref: $ '+fmt(g.cargado)+'</span>';
     } else if(g.esGeste){
       numsHtml=
-        '<span>'+escHtml(Math.round(g.km).toLocaleString('es-AR'))+' km</span>'+
-        '<span>Cargado: <strong>$ '+fmt(g.cargado)+'</strong></span>'+
+        '<span><strong>'+escHtml(fmtKm(g.km))+' km</strong></span>'+
+        '<span>Ref: $ '+fmt(g.cargado)+'</span>'+
         '<span class="badge '+st.badgeCls+'">'+st.label+'</span>';
     } else {
-      var saldoLbl=g.saldo>1?('Saldo: <strong style="color:var(--red)">$ '+fmt(g.saldo)+'</strong>'):(g.saldo<-1?('A favor: <strong style="color:var(--blue)">+$ '+fmt(Math.abs(g.saldo))+'</strong>'):'<strong style="color:var(--green-dark)">$ 0,00</strong>');
+      var saldoLbl=g.kmSaldo>0.1?('Saldo: <strong style="color:var(--red)">'+escHtml(fmtKm(g.kmSaldo))+' km</strong>'):(g.kmSaldo<-0.1?('A favor: <strong style="color:var(--blue)">+'+escHtml(fmtKm(Math.abs(g.kmSaldo)))+' km</strong>'):'<strong style="color:var(--green-dark)">0 km</strong>');
       numsHtml=
-        '<span>'+escHtml(Math.round(g.km).toLocaleString('es-AR'))+' km</span>'+
-        '<span>Cargado: <strong>$ '+fmt(g.cargado)+'</strong></span>'+
-        '<span>Pagado: <strong style="color:var(--green-dark)">$ '+fmt(g.pagado)+'</strong></span>'+
+        '<span>Cargado: <strong>'+escHtml(fmtKm(g.km))+' km</strong></span>'+
+        '<span>Pagado: <strong style="color:var(--green-dark)">'+escHtml(fmtKm(g.kmPagados))+' km</strong></span>'+
         '<span>'+saldoLbl+'</span>'+
         '<span class="badge '+st.badgeCls+'">'+st.label+'</span>';
     }
@@ -4043,11 +4082,11 @@ function renderViatList(m){
           :pagosVisibles.map(function(p){
             return'<div class="viat-pago-row'+(p.anulado?' anulado':'')+'">'+
               '<div class="viat-pago-info">'+
-                '<div><strong>'+escHtml(fmtF(p.fechaPago))+'</strong> · '+escHtml(medioPagoLabel(p.medio))+(p.nota?' · '+escHtml(p.nota):'')+(p.anulado?' <span class="badge badge-eliminada" style="font-size:10px;padding:1px 6px">Anulado</span>':'')+'</div>'+
+                '<div><strong>'+escHtml(fmtF(p.fechaPago))+'</strong> · '+escHtml(medioPagoLabel(p.medio))+(p.nafta?' · Nafta $ '+fmt(p.nafta)+'/L':'')+(p.nota?' · '+escHtml(p.nota):'')+(p.anulado?' <span class="badge badge-eliminada" style="font-size:10px;padding:1px 6px">Anulado</span>':'')+'</div>'+
                 '<div class="viat-pago-meta">Cargado por '+escHtml(p.creadoPor||'—')+(p.anulado&&p.anuladoPor?' · Anulado por '+escHtml(p.anuladoPor):'')+'</div>'+
               '</div>'+
               '<div class="viat-pago-right">'+
-                '<span class="viat-pago-monto">$ '+fmt(p.monto||0)+'</span>'+
+                '<div style="text-align:right"><div class="viat-pago-monto">'+escHtml(fmtKm(p.km||0))+' km</div>'+(p.monto?'<div style="font-size:11px;color:var(--text3)">$ '+fmt(p.monto)+'</div>':'')+'</div>'+
                 (!p.anulado&&esAdmin()?'<button class="btn btn-danger btn-sm" onclick="anularPagoViatico(\''+escJsAttr(p.id)+'\')">Anular</button>':'')+
               '</div>'+
             '</div>';
@@ -4093,25 +4132,36 @@ function renderViatList(m){
   container.innerHTML=html;
 }
 
-// ===== PAGOS DE VIÁTICOS (CRUD CON SOFT-DELETE) =====
+// ===== PAGOS DE VIÁTICOS (CRUD CON SOFT-DELETE, BASE KM) =====
+function calcPagoViatMonto(){
+  var km=parseFloat(v('pago-viat-km'))||0;
+  var nafta=parseFloat(v('pago-viat-nafta'))||0;
+  var montoEl=document.getElementById('pago-viat-monto');
+  if(montoEl)montoEl.value=(km>0&&nafta>0)?(km*nafta*0.65).toFixed(2):'';
+}
 function abrirModalPagoViat(beneficiario){
   if(!esAdmin()){toast('Solo Administración puede registrar pagos de viáticos');return;}
   if(!beneficiario||beneficiario==='GESTE'||beneficiario===VIAT_SIN_MOVIL)return;
   var m=buildViaticosModel(viatPeriodo,beneficiario,'movil',viatIncluirBorradores);
   var g=m.terceros.find(function(x){return x.key===beneficiario;});
-  var cargado=g?g.cargado:0;
-  var pagado=g?g.pagado:0;
-  var saldo=Math.max(0,cargado-pagado);
+  var kmCarg=g?g.km:0;
+  var kmPag=g?g.kmPagados:0;
+  var kmSaldo=Math.max(0,kmCarg-kmPag);
+  var naftaRef=Number(loadCfg().nafta)||0;
 
   document.getElementById('pago-viat-benef').value=beneficiario;
   document.getElementById('pago-viat-periodo').value=viatPeriodo;
   document.getElementById('pago-viat-fecha').value=fmtFHoy();
-  document.getElementById('pago-viat-monto').value=saldo>0?saldo.toFixed(2):'';
+  document.getElementById('pago-viat-km').value=kmSaldo>0?parseFloat(kmSaldo.toFixed(2)):'';
+  document.getElementById('pago-viat-nafta').value=naftaRef||'';
+  var nrEl=document.getElementById('pago-viat-nafta-ref');
+  if(nrEl)nrEl.textContent=naftaRef?('(ref: $'+naftaRef+')'):'';
+  calcPagoViatMonto();
   document.getElementById('pago-viat-medio').value='transferencia';
   document.getElementById('pago-viat-nota').value='';
   document.getElementById('pago-viat-resumen').innerHTML=
     '<strong>'+escHtml(beneficiario)+'</strong> · Período <strong>'+escHtml(formatPeriodoLabel(viatPeriodo))+'</strong><br>'+
-    'Cargado: <strong>$ '+fmt(cargado)+'</strong> · Pagado: <strong>$ '+fmt(pagado)+'</strong> · Pendiente: <strong style="color:'+(saldo>1?'var(--red)':'var(--green-dark)')+'">$ '+fmt(saldo)+'</strong>';
+    'Cargado: <strong>'+escHtml(fmtKm(kmCarg))+' km</strong> · Pagado: <strong>'+escHtml(fmtKm(kmPag))+' km</strong> · Pendiente: <strong style="color:'+(kmSaldo>0.1?'var(--red)':'var(--green-dark)')+'">'+escHtml(fmtKm(kmSaldo))+' km</strong>';
   document.getElementById('modal-pago-viat').classList.add('show');
 }
 function cerrarModalPagoViat(){
@@ -4123,13 +4173,16 @@ async function guardarPagoViatico(){
   var beneficiario=v('pago-viat-benef').trim();
   var periodo=v('pago-viat-periodo').trim();
   var fechaPago=v('pago-viat-fecha').trim();
+  var km=parseFloat(v('pago-viat-km'))||0;
+  var nafta=parseFloat(v('pago-viat-nafta'))||0;
   var monto=parseFloat(v('pago-viat-monto'))||0;
   var medio=v('pago-viat-medio')||'transferencia';
   var nota=v('pago-viat-nota').trim();
 
   if(!beneficiario||!periodo){toast('Falta beneficiario o período');return;}
   if(!parseFechaLocal(fechaPago)){toast('Ingresá una fecha de pago válida (DD/MM/AAAA)');return;}
-  if(monto<=0){toast('Ingresá un monto mayor a 0');return;}
+  if(km<=0){toast('Ingresá una cantidad de km mayor a 0');return;}
+  if(monto<0){toast('El monto no puede ser negativo');return;}
 
   savingPagoViat=true;
   var btn=document.getElementById('btn-guardar-pago-viat');
@@ -4142,6 +4195,8 @@ async function guardarPagoViatico(){
       periodo:periodo,
       beneficiario:beneficiario,
       fechaPago:fechaPago,
+      km:parseFloat(km.toFixed(2)),
+      nafta:parseFloat(nafta.toFixed(2)),
       monto:parseFloat(monto.toFixed(2)),
       medio:medio,
       nota:nota,
@@ -4155,7 +4210,7 @@ async function guardarPagoViatico(){
     DB_PAGOS_VIAT.push(pago);
     cerrarModalPagoViat();
     viatExpandedKey=beneficiario;
-    toast('Pago registrado por $ '+fmt(pago.monto)+' ✓');
+    toast('Pago registrado: '+fmtKm(pago.km)+' km'+(pago.monto>0?' ($ '+fmt(pago.monto)+')':'')+' ✓');
     renderViaticosDashboard();
   }catch(e){
     console.error('Error guardando pago de viático:',e);
@@ -4170,7 +4225,7 @@ function anularPagoViatico(id){
   var pago=loadPagosViat().find(function(p){return p.id===id;});
   if(!pago||pago.anulado)return;
   abrirModal('¿Anular pago de viático?',
-    'Se anulará el pago de $ '+fmt(pago.monto)+' a '+pago.beneficiario+' ('+fmtF(pago.fechaPago)+'). Dejará de contar en los saldos pero quedará en el historial.',
+    'Se anulará el pago de '+fmtKm(pago.km||0)+' km'+(pago.monto?' ($ '+fmt(pago.monto)+')':'')+' a '+pago.beneficiario+' ('+fmtF(pago.fechaPago)+'). Dejará de contar en los saldos pero quedará en el historial.',
     function(){
       var user=firebase.auth().currentUser;
       var upd={
@@ -4190,7 +4245,7 @@ function anularPagoViatico(id){
     });
 }
 
-// ===== EXCEL VIÁTICOS (EXPORTA LO VISIBLE SEGÚN FILTROS) =====
+// ===== EXCEL VIÁTICOS (EXPORTA LO VISIBLE SEGÚN FILTROS, BASE KM) =====
 function exportarViaticosExcel(){
   if(!puedeVerOrdenes())return;
   if(!viatPeriodo)viatPeriodo=getCurrentPeriodo();
@@ -4202,26 +4257,29 @@ function exportarViaticosExcel(){
     return;
   }
 
-  var H1=[['Período',m.modo==='movil'?'Móvil':'Veterinario','Tipo','Viajes','Km (ida)','Cargado ($)','Pagado ($)','Saldo pendiente ($)','% Cubierto','Estado']];
+  var H1=[['Período',m.modo==='movil'?'Móvil':'Veterinario','Tipo','Viajes','Km cargados','Km pagados','Km pendientes','% Cubierto','Estado','Ref. cargada ($)','Abonado ($)','Est. pendiente hoy ($)']];
   rows.forEach(function(g){
     var st=getEstadoPagoGrupo(g);
+    var esLiq=(m.modo==='movil'&&!g.esGeste);
     H1.push([
       formatPeriodoLabel(m.periodo),
       g.label,
       g.esGeste?'Móvil propio (GESTE)':'Tercero',
       g.items.length,
       parseFloat(g.km.toFixed(2)),
+      esLiq?parseFloat(g.kmPagados.toFixed(2)):0,
+      esLiq?parseFloat(g.kmSaldo.toFixed(2)):0,
+      esLiq?(st.pct+'%'):'—',
+      m.modo==='movil'?st.label.replace(/^[^\w]+/u,''):'Actividad',
       parseFloat(g.cargado.toFixed(2)),
-      (m.modo==='movil'&&!g.esGeste)?parseFloat(g.pagado.toFixed(2)):0,
-      (m.modo==='movil'&&!g.esGeste)?parseFloat(g.saldo.toFixed(2)):0,
-      (m.modo==='movil'&&!g.esGeste)?(st.pct+'%'):'—',
-      m.modo==='movil'?st.label.replace(/^[^\w]+/u,''):'Actividad'
+      esLiq?parseFloat(g.pagado.toFixed(2)):0,
+      esLiq?parseFloat(estValorKmHoy(Math.max(0,g.kmSaldo)).toFixed(2)):0
     ]);
   });
   H1.push([]);
-  H1.push([formatPeriodoLabel(m.periodo),'SUBTOTAL A LIQUIDAR (TERCEROS)','Tercero',m.viajesTerceros,parseFloat(m.kmTerceros.toFixed(2)),parseFloat(m.cargadoTerceros.toFixed(2)),parseFloat(m.pagadoTerceros.toFixed(2)),parseFloat(m.saldoNetoTerceros.toFixed(2)),m.cargadoTerceros>0?(Math.round((m.pagadoTerceros/m.cargadoTerceros)*100)+'%'):'0%','']);
-  H1.push([formatPeriodoLabel(m.periodo),'SUBTOTAL MÓVIL GESTE (INTERNO)','Móvil propio',m.viajesGeste,parseFloat(m.kmGeste.toFixed(2)),parseFloat(m.cargadoGeste.toFixed(2)),0,0,'—','Uso interno']);
-  H1.push([formatPeriodoLabel(m.periodo),'TOTAL GENERAL PERÍODO','Todos',m.viajesGeneral,parseFloat(m.kmGeneral.toFixed(2)),parseFloat(m.totalGeneral.toFixed(2)),parseFloat(m.pagadoTerceros.toFixed(2)),parseFloat(m.saldoNetoTerceros.toFixed(2)),'','']);
+  H1.push([formatPeriodoLabel(m.periodo),'SUBTOTAL A LIQUIDAR (TERCEROS)','Tercero',m.viajesTerceros,parseFloat(m.kmTerceros.toFixed(2)),parseFloat(m.kmPagadosTerceros.toFixed(2)),parseFloat(m.kmSaldoNetoTerceros.toFixed(2)),m.kmTerceros>0?(Math.round((m.kmPagadosTerceros/m.kmTerceros)*100)+'%'):'0%','',parseFloat(m.cargadoTerceros.toFixed(2)),parseFloat(m.pagadoTerceros.toFixed(2)),parseFloat(estValorKmHoy(Math.max(0,m.kmSaldoNetoTerceros)).toFixed(2))]);
+  H1.push([formatPeriodoLabel(m.periodo),'SUBTOTAL MÓVIL GESTE (INTERNO)','Móvil propio',m.viajesGeste,parseFloat(m.kmGeste.toFixed(2)),0,0,'—','Uso interno',parseFloat(m.cargadoGeste.toFixed(2)),0,0]);
+  H1.push([formatPeriodoLabel(m.periodo),'TOTAL GENERAL PERÍODO','Todos',m.viajesGeneral,parseFloat(m.kmGeneral.toFixed(2)),parseFloat(m.kmPagadosTerceros.toFixed(2)),parseFloat(m.kmSaldoNetoTerceros.toFixed(2)),'','',parseFloat(m.totalGeneral.toFixed(2)),parseFloat(m.pagadoTerceros.toFixed(2)),parseFloat(estValorKmHoy(Math.max(0,m.kmSaldoNetoTerceros)).toFixed(2))]);
 
   var H2=[['Fecha','Origen fecha','N° OT','Establecimiento','Estado OT','Veterinario','Móvil de','Km (ida)','Nafta $/L','Total viático ($)','Facturado al cliente']];
   m.entries.slice().sort(function(a,b){return b.fechaDate-a.fechaDate;}).forEach(function(it){
@@ -4232,12 +4290,14 @@ function exportarViaticosExcel(){
     ]);
   });
 
-  var H3=[['Fecha pago','Período','Beneficiario (Móvil)','Monto ($)','Medio','Nota / Comprobante','Estado','Registrado por','Anulado por']];
+  var H3=[['Fecha pago','Período','Beneficiario (Móvil)','Km pagados','Nafta $/L','Monto abonado ($)','Medio','Nota / Comprobante','Estado','Registrado por','Anulado por']];
   m.pagosFiltrados.slice().sort(function(a,b){return new Date(b.creado||0)-new Date(a.creado||0);}).forEach(function(p){
     H3.push([
       p.fechaPago?fmtF(p.fechaPago):'',
       p.periodo||'',
       p.beneficiario||'',
+      p.anulado?0:parseFloat((parseFloat(p.km)||0).toFixed(2)),
+      parseFloat((parseFloat(p.nafta)||0).toFixed(2)),
       p.anulado?0:parseFloat((parseFloat(p.monto)||0).toFixed(2)),
       medioPagoLabel(p.medio),
       p.nota||'',
