@@ -483,15 +483,15 @@ table.ot-table tr:hover td{background:#fafaf8}
           </div>
           <div class="hon-calc-grid">
             <div class="form-group"><label class="lbl">Total pajuelas</label><input type="number" id="colecta-kgs-paj" readonly placeholder="0" value="0"></div>
-            <div class="form-group"><label class="lbl">Índice kg/pajuela</label><input type="number" id="colecta-kgs-pajuela" min="0" step="0.01" placeholder="0.00" inputmode="decimal" oninput="calcColectaKgs()"></div>
-            <div class="form-group"><label class="lbl">Precio $/kg <span id="colecta-kgs-ref" class="opt"></span></label><input type="number" id="colecta-kgs-precio" min="0" step="0.01" placeholder="0.00" inputmode="decimal" oninput="calcColectaKgs()"></div>
+            <div class="form-group"><label class="lbl">Índice kg/pajuela</label><input type="text" class="num-dec" id="colecta-kgs-pajuela" placeholder="0,00" inputmode="decimal" oninput="calcColectaKgs()"></div>
+            <div class="form-group"><label class="lbl">Precio $/kg <span id="colecta-kgs-ref" class="opt"></span></label><input type="text" class="num-dec" id="colecta-kgs-precio" placeholder="0,00" inputmode="decimal" oninput="calcColectaKgs()"></div>
             <div class="form-group"><div class="hon-result-lbl">Total honorario</div><div class="hon-result" id="colecta-kgs-total">$ 0,00</div></div>
           </div>
         </div>
         <div id="panel-colecta-paj" style="display:none">
           <div class="form-row cols3">
             <div class="form-group"><label class="lbl">Total pajuelas</label><input type="number" id="colecta-paj-cant" readonly placeholder="0" value="0"></div>
-            <div class="form-group"><label class="lbl">Precio por pajuela ($)</label><input type="number" id="colecta-paj-precio" min="0" step="0.01" placeholder="0.00" inputmode="decimal" oninput="calcColectaPaj()"></div>
+            <div class="form-group"><label class="lbl">Precio por pajuela ($)</label><input type="text" class="num-dec" id="colecta-paj-precio" placeholder="0,00" inputmode="decimal" oninput="calcColectaPaj()"></div>
             <div class="form-group"><div class="hon-result-lbl">Total honorario</div><div class="hon-result" id="colecta-paj-total">$ 0,00</div></div>
           </div>
         </div>
@@ -878,17 +878,17 @@ table.ot-table tr:hover td{background:#fafaf8}
     <table class="config-table">
       <thead><tr><th>Parámetro</th><th>Valor ($)</th><th>Actualizado</th></tr></thead>
       <tbody>
-        <tr><td><strong>Kg INMAG</strong><div style="font-size:11px;color:var(--text3)">Precio por kilogramo — unidad INMAG</div></td><td><input type="number" id="cfg-inmag" min="0" step="0.01" placeholder="0.00" inputmode="decimal" style="max-width:150px"></td><td style="font-size:12px;color:var(--text3)" id="cfg-inmag-date">—</td></tr>
-        <tr><td><strong>Kg vaca buena</strong><div style="font-size:11px;color:var(--text3)">Precio por kilogramo — vaca buena</div></td><td><input type="number" id="cfg-vacabuena" min="0" step="0.01" placeholder="0.00" inputmode="decimal" style="max-width:150px"></td><td style="font-size:12px;color:var(--text3)" id="cfg-vacabuena-date">—</td></tr>
-        <tr><td><strong>Nafta Premium YPF</strong><div style="font-size:11px;color:var(--text3)">Precio por litro — base viáticos (× 65%)</div></td><td><input type="number" id="cfg-nafta" min="0" step="0.01" placeholder="0.00" inputmode="decimal" style="max-width:150px"></td><td style="font-size:12px;color:var(--text3)" id="cfg-nafta-date">—</td></tr>
+        <tr><td><strong>Kg INMAG</strong><div style="font-size:11px;color:var(--text3)">Precio por kilogramo — unidad INMAG</div></td><td><input type="text" class="num-dec" id="cfg-inmag" placeholder="0,00" inputmode="decimal" style="max-width:150px"></td><td style="font-size:12px;color:var(--text3)" id="cfg-inmag-date">—</td></tr>
+        <tr><td><strong>Kg vaca buena</strong><div style="font-size:11px;color:var(--text3)">Precio por kilogramo — vaca buena</div></td><td><input type="text" class="num-dec" id="cfg-vacabuena" placeholder="0,00" inputmode="decimal" style="max-width:150px"></td><td style="font-size:12px;color:var(--text3)" id="cfg-vacabuena-date">—</td></tr>
+        <tr><td><strong>Nafta Premium YPF</strong><div style="font-size:11px;color:var(--text3)">Precio por litro — base viáticos (× 65%)</div></td><td><input type="text" class="num-dec" id="cfg-nafta" placeholder="0,00" inputmode="decimal" style="max-width:150px"></td><td style="font-size:12px;color:var(--text3)" id="cfg-nafta-date">—</td></tr>
       </tbody>
     </table>
     <!-- Mobile version -->
     <div class="config-card-mobile" style="margin-top:1rem">
       <div style="display:flex;flex-direction:column;gap:14px">
-        <div><label class="lbl">Kg INMAG</label><div style="font-size:11px;color:var(--text3);margin-bottom:4px">Precio por kg — unidad INMAG (sin IVA)</div><input type="number" id="cfg-inmag-m" min="0" step="0.01" placeholder="0.00" inputmode="decimal" oninput="document.getElementById('cfg-inmag').value=this.value"><span style="font-size:11px;color:var(--text3)" id="cfg-inmag-date-m"></span></div>
-        <div><label class="lbl">Kg vaca buena</label><div style="font-size:11px;color:var(--text3);margin-bottom:4px">Precio por kg — vaca buena (sin IVA)</div><input type="number" id="cfg-vacabuena-m" min="0" step="0.01" placeholder="0.00" inputmode="decimal" oninput="document.getElementById('cfg-vacabuena').value=this.value"><span style="font-size:11px;color:var(--text3)" id="cfg-vacabuena-date-m"></span></div>
-        <div><label class="lbl">Nafta Premium YPF</label><div style="font-size:11px;color:var(--text3);margin-bottom:4px">Precio por litro — base viáticos (× 65%)</div><input type="number" id="cfg-nafta-m" min="0" step="0.01" placeholder="0.00" inputmode="decimal" oninput="document.getElementById('cfg-nafta').value=this.value"><span style="font-size:11px;color:var(--text3)" id="cfg-nafta-date-m"></span></div>
+        <div><label class="lbl">Kg INMAG</label><div style="font-size:11px;color:var(--text3);margin-bottom:4px">Precio por kg — unidad INMAG (sin IVA)</div><input type="text" class="num-dec" id="cfg-inmag-m" placeholder="0,00" inputmode="decimal" oninput="document.getElementById('cfg-inmag').value=this.value"><span style="font-size:11px;color:var(--text3)" id="cfg-inmag-date-m"></span></div>
+        <div><label class="lbl">Kg vaca buena</label><div style="font-size:11px;color:var(--text3);margin-bottom:4px">Precio por kg — vaca buena (sin IVA)</div><input type="text" class="num-dec" id="cfg-vacabuena-m" placeholder="0,00" inputmode="decimal" oninput="document.getElementById('cfg-vacabuena').value=this.value"><span style="font-size:11px;color:var(--text3)" id="cfg-vacabuena-date-m"></span></div>
+        <div><label class="lbl">Nafta Premium YPF</label><div style="font-size:11px;color:var(--text3);margin-bottom:4px">Precio por litro — base viáticos (× 65%)</div><input type="text" class="num-dec" id="cfg-nafta-m" placeholder="0,00" inputmode="decimal" oninput="document.getElementById('cfg-nafta').value=this.value"><span style="font-size:11px;color:var(--text3)" id="cfg-nafta-date-m"></span></div>
       </div>
     </div>
     <div class="save-bar" style="margin-top:1rem"><button class="btn btn-primary" onclick="saveConfig()">💾 Guardar valores</button></div>
@@ -947,13 +947,13 @@ table.ot-table tr:hover td{background:#fafaf8}
 
     <div id="nc-desglose-panel" style="display:none">
       <div class="form-row cols2">
-        <div class="form-group"><label class="lbl">Monto honorarios ($ sin IVA)</label><input type="number" id="nc-monto-hon" min="0" step="0.01" placeholder="0.00" inputmode="decimal" oninput="calcNcDesglose()"></div>
-        <div class="form-group"><label class="lbl">Monto viáticos ($ sin IVA)</label><input type="number" id="nc-monto-viat" min="0" step="0.01" placeholder="0.00" inputmode="decimal" oninput="calcNcDesglose()"></div>
+        <div class="form-group"><label class="lbl">Monto honorarios ($ sin IVA)</label><input type="text" class="num-dec" id="nc-monto-hon" placeholder="0,00" inputmode="decimal" oninput="calcNcDesglose()"></div>
+        <div class="form-group"><label class="lbl">Monto viáticos ($ sin IVA)</label><input type="text" class="num-dec" id="nc-monto-viat" placeholder="0,00" inputmode="decimal" oninput="calcNcDesglose()"></div>
       </div>
     </div>
 
     <div class="form-row cols2">
-      <div class="form-group"><label class="lbl">Monto total ($ sin IVA) <span class="req">*</span></label><input type="number" id="nc-monto" min="0" step="0.01" placeholder="0.00" inputmode="decimal"></div>
+      <div class="form-group"><label class="lbl">Monto total ($ sin IVA) <span class="req">*</span></label><input type="text" class="num-dec" id="nc-monto" placeholder="0,00" inputmode="decimal"></div>
       <div class="form-group"><label class="lbl">Motivo <span class="req">*</span></label><input type="text" id="nc-motivo" placeholder="Ej: Diferencia de preñeces, error de facturación..."></div>
     </div>
 
@@ -1011,17 +1011,17 @@ table.ot-table tr:hover td{background:#fafaf8}
         </div>
         <div class="form-group">
           <label class="lbl">Km a liquidar <span class="req">*</span></label>
-          <input type="number" id="pago-viat-km" min="0" step="0.1" placeholder="0" inputmode="decimal" oninput="calcPagoViatMonto()">
+          <input type="text" class="num-dec" id="pago-viat-km" placeholder="0" inputmode="decimal" oninput="calcPagoViatMonto()">
         </div>
       </div>
       <div class="form-row cols2">
         <div class="form-group">
           <label class="lbl">Nafta $/L <span id="pago-viat-nafta-ref" class="opt"></span></label>
-          <input type="number" id="pago-viat-nafta" min="0" step="0.01" placeholder="0.00" inputmode="decimal" oninput="calcPagoViatMonto()">
+          <input type="text" class="num-dec" id="pago-viat-nafta" placeholder="0,00" inputmode="decimal" oninput="calcPagoViatMonto()">
         </div>
         <div class="form-group">
           <label class="lbl">Monto a pagar ($) <span class="opt">(km × $/L × 65%)</span></label>
-          <input type="number" id="pago-viat-monto" min="0" step="0.01" placeholder="0.00" inputmode="decimal">
+          <input type="text" class="num-dec" id="pago-viat-monto" placeholder="0,00" inputmode="decimal">
         </div>
       </div>
       <div class="form-row cols2">
@@ -1376,14 +1376,14 @@ function buildHonHTML(id){
     '</div>'+
     '<div id="hon-kgs-panel-'+id+'" style="display:none">'+
     '<div class="hon-calc-grid">'+
-    '<div class="form-group"><label class="lbl" id="lbl-kgspor-'+id+'">'+kgLbl+'</label><input type="number" id="hon-kgspor-'+id+'" min="0" step="0.01" placeholder="0.00" inputmode="decimal" oninput="calcHon(\''+id+'\')"></div>'+
-    '<div class="form-group"><label class="lbl">Total kgs</label><input type="number" id="hon-totalkgs-'+id+'" readonly placeholder="0.00"></div>'+
-    '<div class="form-group"><label class="lbl">Precio $/kg <span id="lbl-pref-'+id+'" class="opt">(ref: $'+inmag.toLocaleString('es-AR')+')</span></label><input type="number" id="hon-precio-'+id+'" min="0" step="0.01" placeholder="0.00" inputmode="decimal" oninput="calcHon(\''+id+'\')"></div>'+
+    '<div class="form-group"><label class="lbl" id="lbl-kgspor-'+id+'">'+kgLbl+'</label><input type="text" class="num-dec" id="hon-kgspor-'+id+'" placeholder="0,00" inputmode="decimal" oninput="calcHon(\''+id+'\')"></div>'+
+    '<div class="form-group"><label class="lbl">Total kgs</label><input type="text" id="hon-totalkgs-'+id+'" readonly placeholder="0,00"></div>'+
+    '<div class="form-group"><label class="lbl">Precio $/kg <span id="lbl-pref-'+id+'" class="opt">(ref: $'+inmag.toLocaleString('es-AR')+')</span></label><input type="text" class="num-dec" id="hon-precio-'+id+'" placeholder="0,00" inputmode="decimal" oninput="calcHon(\''+id+'\')"></div>'+
     '<div class="form-group"><div class="hon-result-lbl" id="hon-res-lbl-'+id+'">'+totLbl+'</div><div class="hon-result" id="hon-total-'+id+'">$ 0,00</div></div>'+
     '</div></div>'+
     '<div id="hon-otro-panel-'+id+'" style="display:none">'+
     '<div class="form-row cols2">'+
-    '<div class="form-group"><label class="lbl">Importe ($)</label><input type="number" id="hon-otro-'+id+'" min="0" step="0.01" placeholder="0.00" inputmode="decimal" oninput="calcHon(\''+id+'\')"></div>'+
+    '<div class="form-group"><label class="lbl">Importe ($)</label><input type="text" class="num-dec" id="hon-otro-'+id+'" placeholder="0,00" inputmode="decimal" oninput="calcHon(\''+id+'\')"></div>'+
     '<div class="form-group"><div class="hon-result-lbl">'+totLbl+'</div><div class="hon-result" id="hon-otro-total-'+id+'">$ 0,00</div></div>'+
     '</div></div>'+
     '</div>';
@@ -1409,7 +1409,7 @@ function selHonTipo(id,tipo){
     if(kp)kp.style.display='block';
     if(op)op.style.display='none';
     var rv=tipo==='inmag'?(cfg.inmag||0):(cfg.vacabuena||0);
-    if(pi)pi.value=rv;
+    if(pi)pi.value=rv?fmtInputNum(rv):'';
     if(pf)pf.textContent='(ref: $'+rv.toLocaleString('es-AR')+')';
     var unidadLabel=isAnticipoHonId(id)?'Kgs/preñez (anticipo)':(id==='vacas-cong'?'Kgs/embrión cotizados':(isAnticipoSrv(id)&&isAnticipoActivo(id)?'Kgs/preñez al cierre':'Kgs/animal cotizados'));
     if(kl)kl.textContent=tipo==='inmag'?(unidadLabel+' (INMAG)'):(unidadLabel+' (Vaca buena)');
@@ -1449,7 +1449,7 @@ function calcHon(id){
   var radio=document.querySelector('input[name="htp-'+id+'"]:checked');
   if(!radio)return;
   if(radio.value==='otro'){
-    var imp=parseFloat((document.getElementById('hon-otro-'+id)||{}).value)||0;
+    var imp=parseNum((document.getElementById('hon-otro-'+id)||{}).value);
     var otroTotEl=document.getElementById('hon-otro-total-'+id);
     if(otroTotEl)otroTotEl.textContent='$ '+fmt(imp);
     return;
@@ -1460,10 +1460,10 @@ function calcHon(id){
   var kgsEl=document.getElementById('hon-kgspor-'+id);
   var tkEl=document.getElementById('hon-totalkgs-'+id);
   var prEl=document.getElementById('hon-precio-'+id);
-  var kgs=parseFloat((kgsEl||{}).value)||0;
+  var kgs=parseNum((kgsEl||{}).value);
   var tk=cant*kgs;
-  if(tkEl)tkEl.value=tk.toFixed(2);
-  var pr=parseFloat((prEl||{}).value)||0;
+  if(tkEl)tkEl.value=fmtInputNum(tk,2);
+  var pr=parseNum((prEl||{}).value);
   totalEl.textContent='$ '+fmt(tk*pr);
 }
 
@@ -1654,7 +1654,7 @@ function setColectaKgsUnidad(unidad,soloSiVacio){
   var cfg=loadCfg();
   var rv=unidad==='vacabuena'?(cfg.vacabuena||0):(cfg.inmag||0);
   var pr=document.getElementById('colecta-kgs-precio');
-  if(pr&&(!soloSiVacio||!pr.value)&&rv)pr.value=rv;
+  if(pr&&(!soloSiVacio||!pr.value)&&rv)pr.value=fmtInputNum(rv);
   var ref=document.getElementById('colecta-kgs-ref');
   if(ref)ref.textContent=rv?'(ref: $'+rv.toLocaleString('es-AR')+')':'';
   calcColectaKgs();
@@ -1676,15 +1676,15 @@ function syncColectaPajuelas(){
   calcColectaPaj();
 }
 function calcColectaKgs(){
-  var paj=parseFloat((document.getElementById('colecta-kgs-paj')||{}).value)||0;
-  var kgs=parseFloat((document.getElementById('colecta-kgs-pajuela')||{}).value)||0;
-  var pr=parseFloat((document.getElementById('colecta-kgs-precio')||{}).value)||0;
+  var paj=parseNum((document.getElementById('colecta-kgs-paj')||{}).value);
+  var kgs=parseNum((document.getElementById('colecta-kgs-pajuela')||{}).value);
+  var pr=parseNum((document.getElementById('colecta-kgs-precio')||{}).value);
   var el=document.getElementById('colecta-kgs-total');
   if(el)el.textContent='$ '+fmt(paj*kgs*pr);
 }
 function calcColectaPaj(){
-  var paj=parseFloat((document.getElementById('colecta-paj-cant')||{}).value)||0;
-  var pr=parseFloat((document.getElementById('colecta-paj-precio')||{}).value)||0;
+  var paj=parseNum((document.getElementById('colecta-paj-cant')||{}).value);
+  var pr=parseNum((document.getElementById('colecta-paj-precio')||{}).value);
   var el=document.getElementById('colecta-paj-total');
   if(el)el.textContent='$ '+fmt(paj*pr);
 }
@@ -1733,8 +1733,8 @@ function addViatico(data){
     '<div class="form-group"><label class="lbl">Fecha <span class="opt">(opcional)</span></label><input type="text" id="viat-fecha-'+idx+'" placeholder="DD/MM/AAAA" maxlength="10" inputmode="numeric" value="'+(data&&data.fecha?escHtml(data.fecha):'')+'" oninput="maskDate(this)"></div>'+
     '</div>'+
     '<div class="form-row cols3">'+
-    '<div class="form-group"><label class="lbl">KMS IDA</label><input type="number" id="viat-km-'+idx+'" min="0" placeholder="0" inputmode="numeric" value="'+(data&&data.km?escHtml(data.km):'')+'" oninput="calcViatico('+idx+')"></div>'+
-    '<div class="form-group"><label class="lbl">Nafta $/L <span id="viat-ref-lbl-'+idx+'" class="opt"></span></label><input type="number" id="viat-nafta-'+idx+'" min="0" step="0.01" placeholder="0.00" inputmode="decimal" value="'+(data&&data.nafta?escHtml(data.nafta):escHtml(cfg.nafta||''))+'" oninput="calcViatico('+idx+')"></div>'+
+    '<div class="form-group"><label class="lbl">KMS IDA</label><input type="text" class="num-dec" id="viat-km-'+idx+'" placeholder="0" inputmode="decimal" value="'+(data&&data.km?escHtml(fmtInputNum(data.km)):'')+'" oninput="calcViatico('+idx+')"></div>'+
+    '<div class="form-group"><label class="lbl">Nafta $/L <span id="viat-ref-lbl-'+idx+'" class="opt"></span></label><input type="text" class="num-dec" id="viat-nafta-'+idx+'" placeholder="0,00" inputmode="decimal" value="'+(data&&data.nafta?escHtml(fmtInputNum(data.nafta)):escHtml(fmtInputNum(cfg.nafta||'')))+'" oninput="calcViatico('+idx+')"></div>'+
     '<div class="form-group"><div class="hon-result-lbl">Total viático ($)</div><div class="hon-result" id="viat-total-'+idx+'" style="font-size:16px">'+((data&&data.total)?'$ '+fmt(data.total):'$ 0,00')+'</div><span class="viatico-nota">KMS IDA × $/L × 65%</span></div>'+
     '</div>'+
     (!facturado?
@@ -1748,8 +1748,8 @@ function addViatico(data){
 }
 
 function calcViatico(idx){
-  var km=parseFloat((document.getElementById('viat-km-'+idx)||{}).value)||0;
-  var nafta=parseFloat((document.getElementById('viat-nafta-'+idx)||{}).value)||0;
+  var km=parseNum((document.getElementById('viat-km-'+idx)||{}).value);
+  var nafta=parseNum((document.getElementById('viat-nafta-'+idx)||{}).value);
   var total=km*nafta*0.65;
   var tot=document.getElementById('viat-total-'+idx);
   if(tot)tot.textContent='$ '+fmt(total);
@@ -1786,8 +1786,8 @@ function leerViaticos(){
     var vet=(document.getElementById('viat-vet-'+idx)||{}).value||'';
     var movil=(document.getElementById('viat-movil-'+idx)||{}).value||'';
     var fecha=(document.getElementById('viat-fecha-'+idx)||{}).value||'';
-    var km=parseFloat((document.getElementById('viat-km-'+idx)||{}).value)||0;
-    var nafta=parseFloat((document.getElementById('viat-nafta-'+idx)||{}).value)||0;
+    var km=parseNum((document.getElementById('viat-km-'+idx)||{}).value);
+    var nafta=parseNum((document.getElementById('viat-nafta-'+idx)||{}).value);
     var totEl=document.getElementById('viat-total-'+idx);
     var total=parseFloat((totEl&&totEl.dataset.val)||0)||0;
     viaticos.push({vet,movil,fecha,km,nafta,total,facturado});
@@ -1926,18 +1926,70 @@ function leerHon(id){
   if(!radio)return{tipo:'',total:0,kgsPor:0,totalKgs:0,precio:0};
   var tipo=radio.value;
   if(tipo==='otro'){
-    var imp=parseFloat((document.getElementById('hon-otro-'+id)||{}).value)||0;
+    var imp=parseNum((document.getElementById('hon-otro-'+id)||{}).value);
     return{tipo:'otro',total:imp,kgsPor:0,totalKgs:0,precio:imp};
   }
-  var kgsPor=parseFloat((document.getElementById('hon-kgspor-'+id)||{}).value)||0;
-  var totalKgs=parseFloat((document.getElementById('hon-totalkgs-'+id)||{}).value)||0;
-  var precio=parseFloat((document.getElementById('hon-precio-'+id)||{}).value)||0;
+  var kgsPor=parseNum((document.getElementById('hon-kgspor-'+id)||{}).value);
+  var totalKgs=parseNum((document.getElementById('hon-totalkgs-'+id)||{}).value);
+  var precio=parseNum((document.getElementById('hon-precio-'+id)||{}).value);
   return{tipo,kgsPor,totalKgs,precio,total:totalKgs*precio};
 }
 
 // ===== HELPERS =====
+function parseNum(val){
+  if(typeof val==='number')return isFinite(val)?val:0;
+  if(val==null)return 0;
+  var s=String(val).trim().replace(/[$\s]/g,'');
+  if(!s)return 0;
+  var hasDot=s.indexOf('.')>=0;
+  var hasComma=s.indexOf(',')>=0;
+  if(hasDot&&hasComma){
+    // El último separador es el decimal; el otro separa miles
+    if(s.lastIndexOf(',')>s.lastIndexOf('.')){
+      s=s.replace(/\./g,'').replace(',','.');
+    } else {
+      s=s.replace(/,/g,'');
+    }
+  } else if(hasComma){
+    var commas=(s.match(/,/g)||[]).length;
+    if(commas>1)s=s.replace(/,/g,'');
+    else s=s.replace(',','.');
+  } else if(hasDot){
+    var dots=(s.match(/\./g)||[]).length;
+    if(dots>1){
+      s=s.replace(/\./g,'');
+    } else if(/^-?[1-9]\d{0,2}\.\d{3}$/.test(s)){
+      // Ej: 1.500 o 15.000 -> separador de miles (0.125 queda decimal)
+      s=s.replace(/\./g,'');
+    }
+  }
+  var num=parseFloat(s);
+  return isFinite(num)?num:0;
+}
+function fmtInputNum(val,maxDec){
+  if(val===''||val==null)return'';
+  var num=parseNum(val);
+  if(!num&&num!==0)return'';
+  if(num===0)return'';
+  var d=(typeof maxDec==='number')?maxDec:2;
+  return num.toLocaleString('es-AR',{minimumFractionDigits:0,maximumFractionDigits:d});
+}
+document.addEventListener('blur',function(e){
+  var el=e.target;
+  if(!el||!el.classList||!el.classList.contains('num-dec')||el.readOnly)return;
+  var raw=String(el.value||'').trim();
+  if(!raw)return;
+  var num=parseNum(raw);
+  if(num<0)num=0;
+  el.value=num>0?fmtInputNum(num,2):'';
+  // Sincronizar móvil->desktop en Valores
+  if(el.id&&/-m$/.test(el.id)){
+    var desk=document.getElementById(el.id.replace(/-m$/,''));
+    if(desk)desk.value=el.value;
+  }
+},true);
 function v(id){var el=document.getElementById(id);return el?el.value:'';}
-function n(id){return parseFloat(v(id))||0;}
+function n(id){return parseNum(v(id));}
 function cb(id){var el=document.getElementById('cb-'+id);return el&&el.checked;}
 function fmt(x){var num=Number(x);return(isFinite(num)?num:0).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2});}
 function fmtF(f){if(!f)return'—';if(f.indexOf('/')>=0)return f;var p=f.split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:f;}
@@ -2060,8 +2112,8 @@ async function guardarOT(estadoDestino,opts){
         } else {
           var uR=document.querySelector('input[name="colecta-kgs-unidad"]:checked');
           var unidad=uR?uR.value:'inmag';
-          var ckgs=parseFloat((document.getElementById('colecta-kgs-pajuela')||{}).value)||0;
-          var cpr=parseFloat((document.getElementById('colecta-kgs-precio')||{}).value)||0;
+          var ckgs=parseNum((document.getElementById('colecta-kgs-pajuela')||{}).value);
+          var cpr=parseNum((document.getElementById('colecta-kgs-precio')||{}).value);
           var totalKgs=parseFloat((totalPaj*ckgs).toFixed(2));
           servicios.push({id:'colecta-s',tipo:t,tipoLabel:tl,nombre:'Colecta y congelación',modo:'kgs',cantidad:totalPaj,toros,
             honorario:{tipo:'kgs/pajuela',unidad:unidad,totalPajuelas:totalPaj,kgsPajuela:ckgs,kgsPor:ckgs,totalKgs:totalKgs,precio:cpr,total:totalPaj*ckgs*cpr}});
@@ -2224,7 +2276,7 @@ function loadNaftaRef(){
     // Para los selects de viáticos ya cargados
     for(var i=1;i<=viaticoCnt;i++){
       var el=document.getElementById('viat-nafta-'+i);
-      if(el&&!el.value)el.value=cfg.nafta;
+      if(el&&!el.value)el.value=fmtInputNum(cfg.nafta);
       var rl=document.getElementById('viat-ref-lbl-'+i);
       if(rl)rl.textContent='(ref: $'+cfg.nafta+')';
     }
@@ -2647,12 +2699,12 @@ function editarOT(id){
       var modo = s.modo || 'kgs';
       setColectaModo(modo);
       if (modo === 'pajuelas' || modo === 'paj') {
-        document.getElementById('colecta-paj-precio').value = (s.honorario && s.honorario.precioPajuela) || '';
+        document.getElementById('colecta-paj-precio').value = fmtInputNum((s.honorario && s.honorario.precioPajuela) || '');
         calcColectaPaj();
       } else {
         setColectaKgsUnidad((s.honorario && s.honorario.unidad) || 'inmag', true);
-        document.getElementById('colecta-kgs-pajuela').value = (s.honorario && (s.honorario.kgsPajuela || s.honorario.kgsPor)) || '';
-        document.getElementById('colecta-kgs-precio').value = (s.honorario && s.honorario.precio) || '';
+        document.getElementById('colecta-kgs-pajuela').value = fmtInputNum((s.honorario && (s.honorario.kgsPajuela || s.honorario.kgsPor)) || '');
+        document.getElementById('colecta-kgs-precio').value = fmtInputNum((s.honorario && s.honorario.precio) || '');
         calcColectaKgs();
       }
     } else if (idSrv === 'vacas-cong') {
@@ -2685,10 +2737,10 @@ function editarOT(id){
         if (ant.honorario && ant.honorario.tipo) {
           selHonTipo('ant-' + idSrv, ant.honorario.tipo);
           if (ant.honorario.tipo === 'otro') {
-            document.getElementById('hon-otro-ant-' + idSrv).value = ant.honorario.total || '';
+            document.getElementById('hon-otro-ant-' + idSrv).value = fmtInputNum(ant.honorario.total || '');
           } else {
-            document.getElementById('hon-kgspor-ant-' + idSrv).value = ant.honorario.kgsPor || '';
-            document.getElementById('hon-precio-ant-' + idSrv).value = ant.honorario.precio || '';
+            document.getElementById('hon-kgspor-ant-' + idSrv).value = fmtInputNum(ant.honorario.kgsPor || '');
+            document.getElementById('hon-precio-ant-' + idSrv).value = fmtInputNum(ant.honorario.precio || '');
           }
           calcHon('ant-' + idSrv);
         }
@@ -2705,16 +2757,16 @@ function editarOT(id){
       if (h.tipo) {
         selHonTipo(idSrv, h.tipo);
         if (h.tipo === 'otro') {
-          document.getElementById('hon-otro-' + idSrv).value = h.total || '';
+          document.getElementById('hon-otro-' + idSrv).value = fmtInputNum(h.total || '');
         } else {
-          document.getElementById('hon-kgspor-' + idSrv).value = h.kgsPor || '';
-          document.getElementById('hon-precio-' + idSrv).value = h.precio || '';
+          document.getElementById('hon-kgspor-' + idSrv).value = fmtInputNum(h.kgsPor || '');
+          document.getElementById('hon-precio-' + idSrv).value = fmtInputNum(h.precio || '');
         }
         calcHon(idSrv);
       } else if (s.anticipo && s.anticipo.honorario && s.anticipo.honorario.tipo && s.anticipo.honorario.tipo !== 'otro') {
         // Al regresar a los 90 días: sugerir misma unidad y kg/preñez del anticipo, con $/kg vigente en Valores
         selHonTipo(idSrv, s.anticipo.honorario.tipo);
-        document.getElementById('hon-kgspor-' + idSrv).value = s.anticipo.honorario.kgsPor || '';
+        document.getElementById('hon-kgspor-' + idSrv).value = fmtInputNum(s.anticipo.honorario.kgsPor || '');
         calcHon(idSrv);
       }
     }
@@ -3203,7 +3255,7 @@ function calcNcDesglose(){
   var h=n('nc-monto-hon');
   var vt=n('nc-monto-viat');
   var mEl=document.getElementById('nc-monto');
-  if(mEl)mEl.value=(h+vt)>0?(h+vt).toFixed(2):'';
+  if(mEl)mEl.value=(h+vt)>0?fmtInputNum(h+vt,2):'';
 }
 function resetNcForm(){
   var sel=document.getElementById('nc-ot-sel');if(sel)sel.value='';
@@ -4134,10 +4186,10 @@ function renderViatList(m){
 
 // ===== PAGOS DE VIÁTICOS (CRUD CON SOFT-DELETE, BASE KM) =====
 function calcPagoViatMonto(){
-  var km=parseFloat(v('pago-viat-km'))||0;
-  var nafta=parseFloat(v('pago-viat-nafta'))||0;
+  var km=parseNum(v('pago-viat-km'));
+  var nafta=parseNum(v('pago-viat-nafta'));
   var montoEl=document.getElementById('pago-viat-monto');
-  if(montoEl)montoEl.value=(km>0&&nafta>0)?(km*nafta*0.65).toFixed(2):'';
+  if(montoEl)montoEl.value=(km>0&&nafta>0)?fmtInputNum(km*nafta*0.65,2):'';
 }
 function abrirModalPagoViat(beneficiario){
   if(!esAdmin()){toast('Solo Administración puede registrar pagos de viáticos');return;}
@@ -4152,8 +4204,8 @@ function abrirModalPagoViat(beneficiario){
   document.getElementById('pago-viat-benef').value=beneficiario;
   document.getElementById('pago-viat-periodo').value=viatPeriodo;
   document.getElementById('pago-viat-fecha').value=fmtFHoy();
-  document.getElementById('pago-viat-km').value=kmSaldo>0?parseFloat(kmSaldo.toFixed(2)):'';
-  document.getElementById('pago-viat-nafta').value=naftaRef||'';
+  document.getElementById('pago-viat-km').value=kmSaldo>0?fmtInputNum(kmSaldo,2):'';
+  document.getElementById('pago-viat-nafta').value=naftaRef?fmtInputNum(naftaRef,2):'';
   var nrEl=document.getElementById('pago-viat-nafta-ref');
   if(nrEl)nrEl.textContent=naftaRef?('(ref: $'+naftaRef+')'):'';
   calcPagoViatMonto();
@@ -4173,9 +4225,9 @@ async function guardarPagoViatico(){
   var beneficiario=v('pago-viat-benef').trim();
   var periodo=v('pago-viat-periodo').trim();
   var fechaPago=v('pago-viat-fecha').trim();
-  var km=parseFloat(v('pago-viat-km'))||0;
-  var nafta=parseFloat(v('pago-viat-nafta'))||0;
-  var monto=parseFloat(v('pago-viat-monto'))||0;
+  var km=parseNum(v('pago-viat-km'));
+  var nafta=parseNum(v('pago-viat-nafta'));
+  var monto=parseNum(v('pago-viat-monto'));
   var medio=v('pago-viat-medio')||'transferencia';
   var nota=v('pago-viat-nota').trim();
 
@@ -4320,8 +4372,8 @@ function renderConfig(){
   var cfg=loadCfg();
   var f=cfg.fecha?new Date(cfg.fecha).toLocaleDateString('es-AR'):'—';
   ['inmag','vacabuena','nafta'].forEach(function(k){
-    var el=document.getElementById('cfg-'+k);if(el)el.value=cfg[k]||'';
-    var em=document.getElementById('cfg-'+k+'-m');if(em)em.value=cfg[k]||'';
+    var el=document.getElementById('cfg-'+k);if(el)el.value=cfg[k]?fmtInputNum(cfg[k],2):'';
+    var em=document.getElementById('cfg-'+k+'-m');if(em)em.value=cfg[k]?fmtInputNum(cfg[k],2):'';
     var ed=document.getElementById('cfg-'+k+'-date');if(ed)ed.textContent=f;
     var edm=document.getElementById('cfg-'+k+'-date-m');if(edm)edm.textContent=f;
   });
@@ -4332,9 +4384,9 @@ function saveConfig(){
     var m=document.getElementById('cfg-'+k+'-m');var d=document.getElementById('cfg-'+k);
     if(m&&m.value&&!d.value)d.value=m.value;
   });
-  var cfg={inmag:parseFloat(document.getElementById('cfg-inmag').value)||0,
-    vacabuena:parseFloat(document.getElementById('cfg-vacabuena').value)||0,
-    nafta:parseFloat(document.getElementById('cfg-nafta').value)||0,
+  var cfg={inmag:parseNum(document.getElementById('cfg-inmag').value),
+    vacabuena:parseNum(document.getElementById('cfg-vacabuena').value),
+    nafta:parseNum(document.getElementById('cfg-nafta').value),
     fecha:new Date().toISOString()};
   db.collection('configuracion').doc('general').set(cfg).then(function() {
     DB_CFG = cfg;
